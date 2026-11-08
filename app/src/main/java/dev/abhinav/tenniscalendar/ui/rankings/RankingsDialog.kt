@@ -1,5 +1,6 @@
 package dev.abhinav.tenniscalendar.ui.rankings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.abhinav.tenniscalendar.domain.NameMatch
+import dev.abhinav.tenniscalendar.domain.PlayerStat
 import dev.abhinav.tenniscalendar.model.Tour
 import dev.abhinav.tenniscalendar.ui.calendar.RankingMovement
 import dev.abhinav.tenniscalendar.ui.calendar.RankingRow
@@ -30,6 +33,7 @@ import dev.abhinav.tenniscalendar.ui.common.FullScreenDialog
 import dev.abhinav.tenniscalendar.ui.common.InfoButton
 import dev.abhinav.tenniscalendar.ui.common.RankingPointsExplainerDialog
 import dev.abhinav.tenniscalendar.ui.common.countryFlag
+import dev.abhinav.tenniscalendar.ui.stats.PlayerProfileDialog
 
 private val UpGreen = Color(0xFF4ADE80)
 private val DownRed = Color(0xFFF87171)
@@ -39,9 +43,12 @@ fun RankingsDialog(
     rankings: List<RankingRow>,
     tour: Tour,
     snapshotLabel: String?,
+    /** Full-season player stats, to open a tapped row's profile (same data as Player Stats). */
+    players: List<PlayerStat>,
     onDismiss: () -> Unit,
 ) {
     var showExplainer by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf<PlayerStat?>(null) }
     FullScreenDialog(
         title = "${tour.label} Rankings",
         subtitle = snapshotLabel?.let { "Snapshot · $it" } ?: "Top 20",
@@ -50,7 +57,7 @@ fun RankingsDialog(
     ) {
         LazyColumn(Modifier.fillMaxSize()) {
             items(rankings, key = { it.rank.toString() + it.name }) { row ->
-                RankingItem(row)
+                RankingItem(row) { selected = profileFor(row, players) }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
@@ -59,13 +66,25 @@ fun RankingsDialog(
     if (showExplainer) {
         RankingPointsExplainerDialog(tour) { showExplainer = false }
     }
+
+    selected?.let { PlayerProfileDialog(player = it, tour = tour, onDismiss = { selected = null }) }
 }
 
+/**
+ * The profile for a rankings row: the player's season stats when they've reached a final, else a
+ * finals-free profile (still showing their ranking chart). The row's flag fills in a missing country.
+ */
+private fun profileFor(row: RankingRow, players: List<PlayerStat>): PlayerStat =
+    NameMatch.bestMatch(players, row.name) { it.name }
+        ?.let { it.copy(country = it.country ?: row.country) }
+        ?: PlayerStat.withoutFinals(row.name, row.country)
+
 @Composable
-private fun RankingItem(row: RankingRow) {
+private fun RankingItem(row: RankingRow, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
+            .clickable(onClickLabel = "View player details", onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

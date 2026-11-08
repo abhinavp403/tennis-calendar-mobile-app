@@ -49,21 +49,29 @@ fun PlayerProfileDialog(player: PlayerStat, tour: Tour, onDismiss: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard("Titles", player.wins.toString(), Modifier.weight(1f))
-                StatCard("Finals", player.total.toString(), Modifier.weight(1f))
-                StatCard("Finals Win %", "${player.winPercent}%", Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard("Points", player.points.toString(), Modifier.weight(1f))
-                StatCard("Runner-up", player.runnerUp.toString(), Modifier.weight(1f))
-                StatCard(
-                    "Best surface",
-                    player.bestSurface?.label ?: "—",
-                    Modifier.weight(1f),
-                    accent = player.bestSurface != null,
+            if (player.total == 0) {
+                Text(
+                    "No finals reached this season",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatCard("Titles", player.wins.toString(), Modifier.weight(1f))
+                    StatCard("Finals", player.total.toString(), Modifier.weight(1f))
+                    StatCard("Finals Win %", "${player.winPercent}%", Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatCard("Points", player.points.toString(), Modifier.weight(1f))
+                    StatCard("Runner-up", player.runnerUp.toString(), Modifier.weight(1f))
+                    StatCard(
+                        "Best surface",
+                        player.bestSurface?.label ?: "—",
+                        Modifier.weight(1f),
+                        accent = player.bestSurface != null,
+                    )
+                }
             }
 
             history?.let {

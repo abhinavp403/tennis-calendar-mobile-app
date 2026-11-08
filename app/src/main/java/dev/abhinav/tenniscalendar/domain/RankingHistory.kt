@@ -31,28 +31,11 @@ object RankingHistory {
     fun forPlayer(snapshots: Map<String, List<RankingPlayer>>, name: String): History? {
         val sorted = runCatching { RankingKeys.sortedSnapshots(snapshots.keys) }.getOrNull() ?: return null
         val points = sorted.map { snap ->
-            val entry = find(snapshots[snap.key].orEmpty(), name)
+            val entry = NameMatch.bestMatch(snapshots[snap.key].orEmpty(), name) { it.name }
             Point(snap.date, entry?.rank, entry?.points)
         }
         if (points.none { it.rank != null }) return null
         val depth = snapshots.values.maxOfOrNull { it.size } ?: 0
         return History(points, depth)
-    }
-
-    /**
-     * Exact (accent-folded) name first. Failing that, a lenient match so a spelling difference
-     * between feeds ("J. Sinner" vs "Jannik Sinner") still resolves: same surname and same first
-     * initial, and only when exactly one player in the snapshot qualifies — so "A. Zverev" never
-     * picks up "M. Zverev", and an ambiguous surname gives no match rather than a wrong one.
-     */
-    private fun find(snapshot: List<RankingPlayer>, name: String): RankingPlayer? {
-        val target = NameMatch.fold(name)
-        snapshot.firstOrNull { NameMatch.fold(it.name) == target }?.let { return it }
-
-        val surname = NameMatch.surname(name)
-        val initial = target.firstOrNull()
-        return snapshot
-            .filter { NameMatch.surname(it.name) == surname && NameMatch.fold(it.name).firstOrNull() == initial }
-            .singleOrNull()
     }
 }

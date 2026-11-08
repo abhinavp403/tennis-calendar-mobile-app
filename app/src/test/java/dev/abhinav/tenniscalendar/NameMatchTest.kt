@@ -41,4 +41,21 @@ class NameMatchTest {
         assertEquals(expected, NameMatch.surname("d. dzumhur"))
         assertEquals("alcaraz", NameMatch.surname("C. Alcaraz"))
     }
+
+    @Test
+    fun `bestMatch prefers the exact name`() {
+        val names = listOf("Alexander Zverev", "A. Zverev")
+        assertEquals("A. Zverev", NameMatch.bestMatch(names, "a. zverev") { it })
+    }
+
+    @Test
+    fun `bestMatch falls back to surname and initial`() {
+        assertEquals("Jannik Sinner", NameMatch.bestMatch(listOf("Jannik Sinner", "C. Alcaraz"), "J. Sinner") { it })
+    }
+
+    @Test
+    fun `bestMatch rejects a different initial or an ambiguous surname`() {
+        assertEquals(null, NameMatch.bestMatch(listOf("M. Zverev"), "A. Zverev") { it })
+        assertEquals(null, NameMatch.bestMatch(listOf("Alexander Zverev", "Andrei Zverev"), "A. Zverev") { it })
+    }
 }

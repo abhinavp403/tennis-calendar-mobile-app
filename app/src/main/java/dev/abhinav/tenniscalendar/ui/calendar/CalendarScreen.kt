@@ -249,7 +249,13 @@ fun CalendarScreen(
 
     when (overlay) {
         Overlay.STATS -> PlayerStatsDialog(state.leaderboard, state.tour) { overlay = null }
-        Overlay.RANKINGS -> RankingsDialog(state.rankings, state.tour, state.rankingSnapshotLabel) { overlay = null }
+        Overlay.RANKINGS -> RankingsDialog(
+            rankings = state.rankings,
+            tour = state.tour,
+            snapshotLabel = state.rankingSnapshotLabel,
+            players = state.searchLeaderboard,
+            onDismiss = { overlay = null },
+        )
         Overlay.RACE -> RaceDialog(
             race = viewModel.raceTour(state.tour),
             finalsLine = viewModel.raceFinalsLine(state.tour),

@@ -140,4 +140,25 @@ data class PlayerStat(
 
     /** Surface on which the player has won the most titles (ties broken by enum order). */
     val bestSurface: Surface? get() = surfaceWins.maxByOrNull { it.value }?.key
+
+    companion object {
+        /**
+         * A profile for a player with no finals this season (e.g. opened from the rankings list):
+         * all counts zero. [fullName] falls back to the abbreviated name, all the feeds provide.
+         */
+        fun withoutFinals(name: String, country: String?) = PlayerStat(
+            rank = 0,
+            name = name,
+            fullName = name,
+            country = country,
+            points = 0,
+            wins = 0,
+            runnerUp = 0,
+            total = 0,
+            surfaceWins = emptyMap(),
+            surfaceFinals = emptyMap(),
+            titles = emptyList(),
+            runnerUps = emptyList(),
+        )
+    }
 }

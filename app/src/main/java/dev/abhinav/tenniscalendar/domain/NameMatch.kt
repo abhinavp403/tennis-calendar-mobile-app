@@ -30,4 +30,20 @@ object NameMatch {
         if (q.isEmpty()) return false
         return fold(fullName).contains(q) || fold(abbreviated).contains(q)
     }
+
+    /**
+     * The item in [items] that is the same player as [name]. Exact (accent-folded) name first;
+     * failing that, a lenient match so a spelling difference between feeds ("J. Sinner" vs
+     * "Jannik Sinner") still resolves: same surname and same first initial, and only when exactly
+     * one item qualifies, so "A. Zverev" never picks up "M. Zverev" and an ambiguous surname gives
+     * no match rather than a wrong one.
+     */
+    fun <T> bestMatch(items: List<T>, name: String, nameOf: (T) -> String): T? {
+        val target = fold(name)
+        items.firstOrNull { fold(nameOf(it)) == target }?.let { return it }
+
+        val surname = surname(name)
+        val initial = target.firstOrNull()
+        return items.singleOrNull { surname(nameOf(it)) == surname && fold(nameOf(it)).firstOrNull() == initial }
+    }
 }
