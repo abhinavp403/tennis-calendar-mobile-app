@@ -51,7 +51,7 @@ fun RankingsDialog(
     var selected by remember { mutableStateOf<PlayerStat?>(null) }
     FullScreenDialog(
         title = "${tour.label} Rankings",
-        subtitle = snapshotLabel?.let { "Snapshot · $it" } ?: "Top 20",
+        subtitle = snapshotLabel?.let { "As of $it" } ?: "Top 20",
         onDismiss = onDismiss,
         titleTrailing = { InfoButton { showExplainer = true } },
     ) {

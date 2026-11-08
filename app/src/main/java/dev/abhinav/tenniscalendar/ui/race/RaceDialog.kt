@@ -87,7 +87,7 @@ fun RaceDialog(
 
     val topN = if (players.isEmpty()) "" else "Top ${players.size} "
     val asOf = race?.asOf?.let { formatAsOf(it) }
-    val subtitle = "$topN${tour.label} Singles" + (asOf?.let { " · as of $it" } ?: "")
+    val subtitle = "$topN${tour.label} Singles" + (asOf?.let { " · As of $it" } ?: "")
 
     FullScreenDialog(
         title = "🏁 Race to the Finals",

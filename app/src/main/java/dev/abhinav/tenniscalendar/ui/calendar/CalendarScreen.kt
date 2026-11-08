@@ -1,19 +1,26 @@
 package dev.abhinav.tenniscalendar.ui.calendar
 
+import android.content.Context
 import android.content.res.Configuration
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,8 +36,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -39,21 +46,20 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -62,13 +68,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -76,18 +85,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.abhinav.tenniscalendar.R
 import dev.abhinav.tenniscalendar.data.DataError
 import dev.abhinav.tenniscalendar.model.Tour
 import dev.abhinav.tenniscalendar.model.Tournament
+import dev.abhinav.tenniscalendar.notifications.NotificationLink
 import dev.abhinav.tenniscalendar.ui.common.TournamentDetailSheet
 import dev.abhinav.tenniscalendar.ui.race.RaceDialog
 import dev.abhinav.tenniscalendar.ui.rankings.RankingsDialog
@@ -97,14 +112,19 @@ import dev.abhinav.tenniscalendar.ui.settings.SettingsScreen
 import dev.abhinav.tenniscalendar.ui.stats.PlayerStatsDialog
 import dev.abhinav.tenniscalendar.ui.summary.ChampionsWallDialog
 import dev.abhinav.tenniscalendar.ui.summary.MonthSummaryDialog
-import dev.abhinav.tenniscalendar.notifications.NotificationLink
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
-import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import androidx.compose.ui.platform.LocalLocale
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.koin.androidx.compose.koinViewModel
 
 private enum class Overlay { STATS, RANKINGS, RACE, MONTH, CHAMPIONS, TOURNAMENT_SEARCH, PLAYER_SEARCH }
 
@@ -582,10 +602,10 @@ private fun MonthPickerDialog(
     onDismiss: () -> Unit,
 ) {
     val years = CalendarBounds.years(min, max)
-    var yearIndex by remember { mutableStateOf(years.indexOf(current.year).coerceAtLeast(0)) }
+    var yearIndex by remember { mutableIntStateOf(years.indexOf(current.year).coerceAtLeast(0)) }
     val selectedYear = years[yearIndex]
     val months = CalendarBounds.monthsInYear(selectedYear, min, max)
-    var monthIndex by remember { mutableStateOf(months.indexOf(current).coerceAtLeast(0)) }
+    var monthIndex by remember { mutableIntStateOf(months.indexOf(current).coerceAtLeast(0)) }
     val safeMonthIndex = monthIndex.coerceIn(0, months.lastIndex)
 
     Dialog(onDismissRequest = onDismiss) {
@@ -710,18 +730,105 @@ private fun WheelPicker(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuickActions(onOpen: (Overlay) -> Unit, accent: Color) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        ActionChip("Race to Finals", Icons.Outlined.Flag, accent) { onOpen(Overlay.RACE) }
-        ActionChip("Player Stats", Icons.Default.Leaderboard, accent) { onOpen(Overlay.STATS) }
-        ActionChip("Rankings", Icons.AutoMirrored.Filled.TrendingUp, accent) { onOpen(Overlay.RANKINGS) }
-        ActionChip("Month Results", Icons.Default.CalendarMonth, accent) { onOpen(Overlay.MONTH) }
+    val scroll = rememberScrollState()
+    ScrollHintOnce(scroll)
+    // The chips overflow on most phones, and the last one can start exactly at the edge, so a
+    // fade + chevron marks "more this way" (the chevron also scrolls there) and the left edge
+    // fades once scrolled. Both only show while there's content in that direction.
+    Box(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .horizontalScroll(scroll),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ActionChip("Race to Finals", Icons.Outlined.Flag, accent) { onOpen(Overlay.RACE) }
+            ActionChip("Player Stats", Icons.Default.Leaderboard, accent) { onOpen(Overlay.STATS) }
+            ActionChip("Rankings", Icons.AutoMirrored.Filled.TrendingUp, accent) { onOpen(Overlay.RANKINGS) }
+            ActionChip("Month Results", Icons.Default.CalendarMonth, accent) { onOpen(Overlay.MONTH) }
+        }
+        val background = MaterialTheme.colorScheme.background
+        val scope = rememberCoroutineScope()
+        AnimatedVisibility(
+            visible = scroll.canScrollBackward,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.CenterStart).fillMaxHeight(),
+        ) {
+            Box(
+                Modifier
+                    .width(24.dp)
+                    .fillMaxHeight()
+                    .background(Brush.horizontalGradient(listOf(background, Color.Transparent))),
+            )
+        }
+        AnimatedVisibility(
+            visible = scroll.canScrollForward,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
+        ) {
+            // The gradient itself isn't clickable, so taps on a chip showing through the fade
+            // still reach that chip; only the chevron at the very edge scrolls the row.
+            Box(
+                Modifier
+                    .width(56.dp)
+                    .fillMaxHeight()
+                    .background(Brush.horizontalGradient(listOf(Color.Transparent, background, background))),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxHeight()
+                        .width(28.dp)
+                        .clickable(onClickLabel = "Show more actions") {
+                            scope.launch { scroll.animateScrollTo(scroll.maxValue) }
+                        },
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = "More actions",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
 }
+
+/**
+ * The first time the chips overflow after install, slide them a little and back so it's obvious
+ * the row scrolls. Remembered in SharedPreferences so it never repeats.
+ */
+@Composable
+private fun ScrollHintOnce(scroll: ScrollState) {
+    val context = LocalContext.current
+    val nudgePx = with(LocalDensity.current) { 72.dp.roundToPx() }
+    LaunchedEffect(Unit) {
+        // Prefs are read from disk on first access; keep that off the main thread.
+        val prefs = withContext(Dispatchers.IO) {
+            context.getSharedPreferences(UI_HINTS_PREFS, Context.MODE_PRIVATE).also {
+                it.getBoolean(KEY_CHIPS_HINTED, false) // warm the in-memory copy
+            }
+        }
+        if (prefs.getBoolean(KEY_CHIPS_HINTED, false)) return@LaunchedEffect
+        // Wait for layout to report overflow; if everything fits, there's nothing to hint.
+        val max = withTimeoutOrNull(3_000.milliseconds) { snapshotFlow { scroll.maxValue }.first { it > 0 } }
+            ?: return@LaunchedEffect
+        delay(700.milliseconds) // let the screen settle so the motion reads as a hint, not a glitch
+        // Record it before animating: a swipe that interrupts the hint shouldn't make it replay on
+        // every launch, and a user who already scrolled has found the row on their own.
+        prefs.edit { putBoolean(KEY_CHIPS_HINTED, true) }
+        if (scroll.value != 0 || scroll.isScrollInProgress) return@LaunchedEffect
+        scroll.animateScrollTo(minOf(nudgePx, max), tween(450))
+        delay(250.milliseconds)
+        scroll.animateScrollTo(0, tween(450))
+    }
+}
+
+private const val UI_HINTS_PREFS = "ui_hints"
+private const val KEY_CHIPS_HINTED = "quick_actions_scroll_hinted"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
