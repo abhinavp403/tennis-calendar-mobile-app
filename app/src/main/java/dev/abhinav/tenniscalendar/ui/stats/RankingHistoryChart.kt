@@ -31,12 +31,13 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
 private val MONTH_FORMAT = DateTimeFormatter.ofPattern("MMM")
-private val DAY_FORMAT = DateTimeFormatter.ofPattern("MMM d")
+private val FULL_MONTH_FORMAT = DateTimeFormatter.ofPattern("MMMM")
 
 /**
- * Rank through the season: #1 at the top, the bottom of the list (#[RankingHistory.History.depth])
- * at the bottom. Snapshots are placed by date, so the monthly and bi-weekly keys space correctly.
- * Snapshots where the player is outside the list break the line and are marked on the baseline.
+ * Month-end rank through the season: #1 at the top, the bottom of the list
+ * (#[RankingHistory.History.depth]) at the bottom, one evenly spaced dot per month (the current
+ * month shows its latest snapshot). Months where the player finished outside the list break the
+ * line and are marked on the baseline.
  */
 @Composable
 fun RankingHistoryChart(history: RankingHistory.History, tour: Tour, modifier: Modifier = Modifier) {
@@ -60,7 +61,7 @@ fun RankingHistoryChart(history: RankingHistory.History, tour: Tour, modifier: M
                 .padding(top = 12.dp)
                 .semantics { contentDescription = describe(history) },
         ) {
-            val points = history.points
+            val points = history.monthEnds
             if (points.isEmpty()) return@Canvas
             val depth = history.depth.coerceAtLeast(2)
 
@@ -71,10 +72,12 @@ fun RankingHistoryChart(history: RankingHistory.History, tour: Tour, modifier: M
             val top = 6.dp.toPx()
             val bottom = size.height - bottomLabels
 
+            // Evenly spaced by month; a lone month sits in the middle.
             val first = points.first().date
-            val span = ChronoUnit.DAYS.between(first, points.last().date).coerceAtLeast(1)
-            fun x(i: Int) = left + (right - left) *
-                ChronoUnit.DAYS.between(first, points[i].date).toFloat() / span
+            val firstMonth = YearMonth.from(first)
+            val span = ChronoUnit.MONTHS.between(firstMonth, YearMonth.from(points.last().date))
+            fun x(i: Int) = if (span == 0L) (left + right) / 2 else left + (right - left) *
+                ChronoUnit.MONTHS.between(firstMonth, YearMonth.from(points[i].date)).toFloat() / span
             fun y(rank: Int) = top + (bottom - top) * (rank - 1).toFloat() / (depth - 1)
 
             // Horizontal guides at #1, the midpoint and the bottom of the list.
@@ -85,13 +88,13 @@ fun RankingHistoryChart(history: RankingHistory.History, tour: Tour, modifier: M
                 )
                 drawLabel(measurer, "#$rank", labelStyle, Offset(0f, y(rank)), alignEnd = false)
             }
-            // First and last snapshot month along the bottom.
+            // First and last month along the bottom.
             drawLabel(measurer, first.format(MONTH_FORMAT), labelStyle, Offset(left, size.height - bottomLabels / 2), alignEnd = false)
             if (YearMonth.from(points.last().date) != YearMonth.from(first)) {
                 drawLabel(measurer, points.last().date.format(MONTH_FORMAT), labelStyle, Offset(right, size.height - bottomLabels / 2), alignEnd = true)
             }
 
-            // Line between consecutive ranked snapshots; a gap where the player dropped out.
+            // Line between consecutive ranked months; a gap where the player dropped out.
             for (i in 1 until points.size) {
                 val a = points[i - 1].rank ?: continue
                 val b = points[i].rank ?: continue
@@ -120,14 +123,18 @@ private fun DrawScope.drawLabel(
     drawText(layout, topLeft = Offset(dx, anchor.y - layout.size.height / 2f))
 }
 
-/** e.g. "Now #2 · Best #1 (Jan 31) · Top 20 in 7 of 8 snapshots". */
+/** e.g. "Now #2 · Best #1 (Jan) · Top 20 in 7 of 8 months" (or "· Top 20 every month"). */
 private fun summary(history: RankingHistory.History): String = buildString {
     append(history.current?.let { "Now #$it" } ?: "Now outside top ${history.depth}")
-    history.best?.let { append(" · Best #${it.rank} (${it.date.format(DAY_FORMAT)})") }
-    append(" · Top ${history.depth} in ${history.snapshotsRanked} of ${history.points.size} snapshots")
+    history.best?.let { append(" · Best #${it.rank} (${it.date.format(MONTH_FORMAT)})") }
+    append(" · ")
+    append(
+        if (history.monthsRanked == history.monthsTotal) "Top ${history.depth} every month"
+        else "Top ${history.depth} in ${history.monthsRanked} of ${history.monthsTotal} months"
+    )
 }
 
 private fun describe(history: RankingHistory.History): String =
-    "Ranking history: " + history.points.joinToString("; ") { p ->
-        "${p.date.format(DAY_FORMAT)} " + (p.rank?.let { "#$it" } ?: "outside top ${history.depth}")
+    "Month-end ranking: " + history.monthEnds.joinToString("; ") { p ->
+        "${p.date.format(FULL_MONTH_FORMAT)} " + (p.rank?.let { "#$it" } ?: "outside top ${history.depth}")
     }

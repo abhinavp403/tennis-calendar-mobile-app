@@ -2,6 +2,7 @@ package dev.abhinav.tenniscalendar.domain
 
 import dev.abhinav.tenniscalendar.model.RankingPlayer
 import java.time.LocalDate
+import java.time.YearMonth
 
 /**
  * A player's rank across every ranking snapshot of the season, for the profile chart. The feed only
@@ -13,15 +14,25 @@ object RankingHistory {
     data class Point(val date: LocalDate, val rank: Int?, val points: Int?)
 
     data class History(val points: List<Point>, val depth: Int) {
-        private val ranked get() = points.filter { it.rank != null }
-
         /** Rank in the most recent snapshot, or null if outside the top [depth]. */
         val current: Int? get() = points.lastOrNull()?.rank
 
-        /** Best (lowest) rank of the season and the first snapshot it was reached. */
-        val best: Point? get() = ranked.minByOrNull { it.rank!! }
+        /**
+         * Rank at the end of each month: the month's last snapshot, so the bi-weekly months and the
+         * older monthly keys count the same (one entry per month). The current month, still in
+         * progress, contributes its latest snapshot. This is what the chart plots.
+         */
+        val monthEnds: List<Point>
+            get() = points.groupBy { YearMonth.from(it.date) }.values.map { it.last() }
 
-        val snapshotsRanked: Int get() = ranked.size
+        /** Best (lowest) month-end rank of the season and the first month it was reached. */
+        val best: Point? get() = monthEnds.filter { it.rank != null }.minByOrNull { it.rank!! }
+
+        /** Months the player finished inside the top [depth]. */
+        val monthsRanked: Int get() = monthEnds.count { it.rank != null }
+
+        /** Months covered by the feed so far this season. */
+        val monthsTotal: Int get() = monthEnds.size
     }
 
     /**

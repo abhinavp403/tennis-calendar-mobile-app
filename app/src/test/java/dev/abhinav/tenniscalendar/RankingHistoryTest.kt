@@ -39,8 +39,33 @@ class RankingHistoryTest {
     fun `current, best and ranked count`() {
         val history = RankingHistory.forPlayer(snapshots, "J. Sinner")!!
         assertEquals(1, history.current)
-        assertEquals(LocalDate.of(2026, 7, 13), history.best?.date) // first time at #1
-        assertEquals(3, history.snapshotsRanked)
+        // Best is by month-end: July ends at #1 (Jul 27), January ended at #2.
+        assertEquals(LocalDate.of(2026, 7, 27), history.best?.date)
+        assertEquals(2, history.monthsRanked)
+        assertEquals(3, history.monthsTotal)
+    }
+
+    @Test
+    fun `month ends keep the last snapshot of each month`() {
+        val history = RankingHistory.forPlayer(snapshots, "J. Sinner")!!
+        assertEquals(
+            listOf(LocalDate.of(2026, 1, 31), LocalDate.of(2026, 3, 31), LocalDate.of(2026, 7, 27)),
+            history.monthEnds.map { it.date },
+        )
+        assertEquals(listOf(2, null, 1), history.monthEnds.map { it.rank })
+    }
+
+    @Test
+    fun `a mid-month peak that doesn't hold to month end isn't the best`() {
+        val feed = mapOf(
+            "2026-06-01" to listOf(p(4, "J. Draper")),
+            "2026-06-15" to listOf(p(2, "J. Draper")), // peak mid-June
+            "2026-06-29" to listOf(p(5, "J. Draper")), // June ends at #5
+            "2026-07-27" to listOf(p(3, "J. Draper")),
+        )
+        val best = RankingHistory.forPlayer(feed, "J. Draper")!!.best!!
+        assertEquals(3, best.rank)
+        assertEquals(LocalDate.of(2026, 7, 27), best.date)
     }
 
     @Test
