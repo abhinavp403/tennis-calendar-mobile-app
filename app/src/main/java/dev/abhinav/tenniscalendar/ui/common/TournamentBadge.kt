@@ -2,10 +2,10 @@ package dev.abhinav.tenniscalendar.ui.common
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -14,12 +14,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.Text
 import coil3.compose.LocalPlatformContext
 import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import dev.abhinav.tenniscalendar.model.Tournament
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
+import dev.abhinav.tenniscalendar.ui.theme.tierAccent
 
 /**
  * Renders a tournament logo from `assets/logos/<file>` via Coil, falling back to the tier-colored
@@ -43,7 +43,7 @@ fun TournamentBadge(tournament: Tournament, size: Int, modifier: Modifier = Modi
 
 @Composable
 fun FallbackBadge(tournament: Tournament, size: Int, modifier: Modifier = Modifier) {
-    val color = TennisTokens.tierColor(tournament.level, isSystemInDarkTheme())
+    val color = tierAccent(tournament.level)
     Box(
         modifier = modifier
             .size(size.dp)

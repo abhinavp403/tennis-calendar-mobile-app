@@ -1,6 +1,7 @@
 package dev.abhinav.tenniscalendar.ui.stats
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -17,17 +22,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.abhinav.tenniscalendar.data.TennisRepository
 import dev.abhinav.tenniscalendar.domain.PlayerStat
 import dev.abhinav.tenniscalendar.domain.RankingHistory
+import dev.abhinav.tenniscalendar.model.Surface
 import dev.abhinav.tenniscalendar.model.Tour
 import dev.abhinav.tenniscalendar.ui.common.FullScreenDialog
+import dev.abhinav.tenniscalendar.ui.common.SurfacePill
 import dev.abhinav.tenniscalendar.ui.common.countryFlag
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
+import dev.abhinav.tenniscalendar.ui.theme.surfaceAccent
 import org.koin.compose.koinInject
 
 @Composable
@@ -84,8 +95,7 @@ fun PlayerProfileDialog(player: PlayerStat, tour: Tour, onDismiss: () -> Unit) {
                 player.surfaceFinals.entries
                     .sortedByDescending { it.value }
                     .forEach { (surface, finals) ->
-                        val wins = player.surfaceWins[surface] ?: 0
-                        BreakdownRow(surface.label, "$wins title" + (if (wins == 1) "" else "s") + " · $finals final" + (if (finals == 1) "" else "s"))
+                        SurfaceRow(surface, titles = player.surfaceWins[surface] ?: 0, finals = finals)
                     }
             }
 
@@ -131,13 +141,61 @@ private fun SectionHeader(text: String) {
     Spacer(Modifier.height(8.dp))
 }
 
+/** Most dots drawn per row; any further finals show as "+n". */
+private const val MAX_FINAL_DOTS = 8
+
+/**
+ * One surface: a chip in the surface's color, then a dot per final — filled for a title, a ring
+ * for a runner-up — and the counts. The dots make the record readable at a glance.
+ */
 @Composable
-private fun BreakdownRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun SurfaceRow(surface: Surface, titles: Int, finals: Int) {
+    val color = surfaceAccent(surface)
+    val description = "${surface.label}: " + plural(titles, "title") + " from " + plural(finals, "final")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .clearAndSetSemantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Min width keeps the dots aligned; the pill still grows for large font sizes.
+        SurfacePill(surface, Modifier.widthIn(min = 76.dp))
+        Spacer(Modifier.width(12.dp))
+        Row(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            repeat(minOf(finals, MAX_FINAL_DOTS)) { i ->
+                val won = i < titles
+                Box(
+                    Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .then(
+                            if (won) Modifier.background(color)
+                            else Modifier.border(1.5.dp, color, CircleShape)
+                        ),
+                )
+            }
+            if (finals > MAX_FINAL_DOTS) {
+                Text(
+                    "+${finals - MAX_FINAL_DOTS}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Text(
+            plural(titles, "title") + " · " + plural(finals, "final"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
+
+private fun plural(n: Int, word: String) = "$n $word" + if (n == 1) "" else "s"
 
 @Composable
 private fun ListLine(text: String) {

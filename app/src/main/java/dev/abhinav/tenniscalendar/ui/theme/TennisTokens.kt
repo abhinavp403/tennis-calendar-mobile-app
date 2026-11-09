@@ -34,12 +34,14 @@ object TennisTokens {
 
     fun tourAccent(tour: Tour): Color = if (tour == Tour.ATP) AtpAccent else WtaAccent
 
-    // Surface accent colors: clay red, grass green, hard light blue, indoor dark blue.
-    fun surfaceColor(surface: Surface): Color = when (surface) {
-        Surface.CLAY -> Color(0xFFEF4444)
-        Surface.GRASS -> Color(0xFF22C55E)
-        Surface.HARD -> Color(0xFF38BDF8)
-        Surface.INDOOR_HARD -> Color(0xFF1E40AF)
+    // Surface accent colors: clay red, grass green, hard light blue, indoor dark blue. Tuned per
+    // theme like the tier colors: the dark-theme Indoor blue is lifted so it reads on dark
+    // backgrounds, and the light-theme tones are deeper so they read on white.
+    fun surfaceColor(surface: Surface, dark: Boolean = true): Color = when (surface) {
+        Surface.CLAY -> if (dark) Color(0xFFEF4444) else Color(0xFFDC2626)
+        Surface.GRASS -> if (dark) Color(0xFF22C55E) else Color(0xFF16A34A)
+        Surface.HARD -> if (dark) Color(0xFF38BDF8) else Color(0xFF0284C7)
+        Surface.INDOOR_HARD -> if (dark) Color(0xFF6B8BF0) else Color(0xFF1E40AF)
     }
 
     /** Human label for a tier, tour-aware for the 1500 Finals. */

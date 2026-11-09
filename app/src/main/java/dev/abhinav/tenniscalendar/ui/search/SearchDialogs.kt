@@ -43,6 +43,7 @@ import dev.abhinav.tenniscalendar.ui.common.TournamentDetailSheet
 import dev.abhinav.tenniscalendar.ui.common.countryFlag
 import dev.abhinav.tenniscalendar.ui.stats.PlayerProfileDialog
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
+import dev.abhinav.tenniscalendar.ui.theme.tierAccent
 
 @Composable
 fun TournamentSearchDialog(
@@ -93,7 +94,7 @@ fun TournamentSearchDialog(
                     Text(
                         TennisTokens.levelLabel(t.level, tour),
                         style = MaterialTheme.typography.labelSmall,
-                        color = TennisTokens.tierColor(t.level, androidx.compose.foundation.isSystemInDarkTheme()),
+                        color = tierAccent(t.level),
                         fontWeight = FontWeight.SemiBold,
                     )
                 }

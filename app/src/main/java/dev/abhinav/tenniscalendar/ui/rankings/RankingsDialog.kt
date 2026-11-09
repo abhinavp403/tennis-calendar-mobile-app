@@ -34,6 +34,7 @@ import dev.abhinav.tenniscalendar.ui.common.InfoButton
 import dev.abhinav.tenniscalendar.ui.common.RankingPointsExplainerDialog
 import dev.abhinav.tenniscalendar.ui.common.countryFlag
 import dev.abhinav.tenniscalendar.ui.stats.PlayerProfileDialog
+import dev.abhinav.tenniscalendar.ui.theme.isAppInDarkTheme
 
 private val UpGreen = Color(0xFF4ADE80)
 private val DownRed = Color(0xFFF87171)
@@ -118,7 +119,7 @@ private fun RankingItem(row: RankingRow, onClick: () -> Unit) {
 
 @Composable
 private fun MovementLabel(movement: RankingMovement) {
-    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    val dark = isAppInDarkTheme()
     val up = if (dark) UpGreen else Color(0xFF16A34A)
     val down = if (dark) DownRed else Color(0xFFDC2626)
     val (text, color) = when (movement) {

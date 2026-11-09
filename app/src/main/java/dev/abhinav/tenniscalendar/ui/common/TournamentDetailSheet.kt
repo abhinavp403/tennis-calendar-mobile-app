@@ -20,12 +20,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.abhinav.tenniscalendar.model.Tour
 import dev.abhinav.tenniscalendar.model.Tournament
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
+import dev.abhinav.tenniscalendar.ui.theme.tierAccent
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -64,7 +64,7 @@ fun TournamentDetailSheet(tournament: Tournament, tour: Tour, onDismiss: () -> U
                 TierChip(tournament.level, tour)
                 val surface = tournament.surfaceEnum
                 if (surface != null) {
-                    ColorPill(surface.label, TennisTokens.surfaceColor(surface))
+                    SurfacePill(surface)
                 } else {
                     InfoPill(tournament.surface)
                 }
@@ -96,7 +96,7 @@ fun TournamentDetailSheet(tournament: Tournament, tour: Tour, onDismiss: () -> U
 
 @Composable
 private fun TierChip(level: Int, tour: Tour) {
-    val color = TennisTokens.tierColor(level, androidx.compose.foundation.isSystemInDarkTheme())
+    val color = tierAccent(level)
     Text(
         text = TennisTokens.levelLabel(level, tour),
         color = color,
@@ -105,20 +105,6 @@ private fun TierChip(level: Int, tour: Tour) {
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
             .background(color.copy(alpha = 0.15f))
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-    )
-}
-
-@Composable
-private fun ColorPill(text: String, color: Color) {
-    Text(
-        text = text,
-        color = color,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(color.copy(alpha = 0.18f))
             .padding(horizontal = 10.dp, vertical = 5.dp),
     )
 }

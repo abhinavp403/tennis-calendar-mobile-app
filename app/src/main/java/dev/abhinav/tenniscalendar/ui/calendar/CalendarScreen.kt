@@ -15,7 +15,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -113,6 +112,7 @@ import dev.abhinav.tenniscalendar.ui.stats.PlayerStatsDialog
 import dev.abhinav.tenniscalendar.ui.summary.ChampionsWallDialog
 import dev.abhinav.tenniscalendar.ui.summary.MonthSummaryDialog
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
+import dev.abhinav.tenniscalendar.ui.theme.tierAccent
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -520,7 +520,7 @@ private fun WeekTournamentStrip(tournaments: List<Tournament>, tour: Tour) {
 
 @Composable
 private fun WeekChip(t: Tournament, tour: Tour, modifier: Modifier = Modifier) {
-    val tier = TennisTokens.tierColor(t.level, isSystemInDarkTheme())
+    val tier = tierAccent(t.level)
     Column(
         modifier
             .clip(RoundedCornerShape(10.dp))
