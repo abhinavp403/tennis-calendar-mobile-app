@@ -63,6 +63,18 @@ fun FallbackBadge(tournament: Tournament, size: Int, modifier: Modifier = Modifi
     }
 }
 
+/** Champion's display name (full name when known), with a flag for a country (team events). */
+fun Tournament.championLabel(): String? = finalistLabel(winnerFull ?: winner, winnerCode)
+
+/** Runner-up's display name, as [championLabel]. */
+fun Tournament.runnerUpLabel(): String? = finalistLabel(runnerUpFull ?: runnerUp, runnerUpCode)
+
+private fun finalistLabel(name: String?, code: String?): String? {
+    if (name.isNullOrBlank()) return null
+    val flag = code?.let(::countryFlag)?.takeIf { it.isNotEmpty() && it != code.trim() }
+    return if (flag != null) "$flag $name" else name
+}
+
 /**
  * Player-nationality code → flag emoji. The data uses **IOC** codes (e.g. GER, SUI, NED, MON),
  * NOT ISO 3166-1 alpha-3 — so this maps IOC → ISO 3166-1 alpha-2, then to regional-indicator

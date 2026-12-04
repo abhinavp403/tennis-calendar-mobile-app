@@ -14,6 +14,8 @@ import dev.abhinav.tenniscalendar.R
 import dev.abhinav.tenniscalendar.model.RacePlayer
 import dev.abhinav.tenniscalendar.model.Tour
 import dev.abhinav.tenniscalendar.model.Tournament
+import dev.abhinav.tenniscalendar.ui.common.championLabel
+import dev.abhinav.tenniscalendar.ui.common.runnerUpLabel
 import dev.abhinav.tenniscalendar.work.RankingAlertLogic
 
 /** Builds and posts tournament-result, ranking-change and Race qualification notifications. */
@@ -34,8 +36,8 @@ class TournamentNotifier(private val context: Context) {
     }
 
     fun notifyCompleted(tournament: Tournament) {
-        val champion = tournament.winnerFull ?: tournament.winner ?: return
-        val runnerUp = tournament.runnerUpFull ?: tournament.runnerUp
+        val champion = tournament.championLabel() ?: return
+        val runnerUp = tournament.runnerUpLabel()
         val text = buildString {
             append(champion)
             if (!runnerUp.isNullOrBlank()) append(" def. ").append(runnerUp)

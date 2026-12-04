@@ -1,7 +1,17 @@
 package dev.abhinav.tenniscalendar.model
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
 
 /** The two tours. String value matches the JSON top-level keys and the ranking maps. */
 enum class Tour(val key: String, val label: String) {
@@ -23,26 +33,64 @@ enum class Surface(val raw: String, val label: String) {
     }
 }
 
+/**
+ * One event. [level] is the tier's points (2000, 1500, 1000, 500, 250) or [TEAM_LEVEL] for a
+ * nations' team event (Davis Cup / Billie Jean King Cup), whose finalists are countries: [winner]
+ * and [runnerUp] are country names and [winnerCode] / [runnerUpCode] their IOC codes.
+ */
 @Serializable
 data class Tournament(
     val id: String,
     val name: String,
-    val level: Int,
+    @Serializable(with = LevelSerializer::class) val level: Int,
     val start: String,
     val end: String,
     val location: String,
     val surface: String,
-    val logo: String,
+    val logo: String = "",
     val winner: String? = null,
     @SerialName("runner_up") val runnerUp: String? = null,
     val score: String? = null,
     @SerialName("winner_full") val winnerFull: String? = null,
     @SerialName("runner_up_full") val runnerUpFull: String? = null,
+    @SerialName("winner_code") val winnerCode: String? = null,
+    @SerialName("runner_up_code") val runnerUpCode: String? = null,
 ) {
     /** A tournament counts as completed once both finalists are recorded. */
     val isCompleted: Boolean get() = !winner.isNullOrBlank() && !runnerUp.isNullOrBlank()
 
+    /** A nations' team event: its finalists are countries, not players. */
+    val isTeamEvent: Boolean get() = level == TEAM_LEVEL
+
     val surfaceEnum: Surface? get() = Surface.fromRaw(surface)
+
+    companion object {
+        /** [level] of a team event (`"level": "team"` in the feed); sorts below every tier. */
+        const val TEAM_LEVEL = 0
+    }
+}
+
+/**
+ * Reads `level` as a number, or the string `"team"` as [Tournament.TEAM_LEVEL]. Any other value
+ * (e.g. a tier added to the feed later) also reads as a team-level 0 rather than failing the
+ * whole tournaments.json parse. Writes team events back as `"team"`, matching the feed.
+ */
+internal object LevelSerializer : KSerializer<Int> {
+    override val descriptor = PrimitiveSerialDescriptor("TournamentLevel", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): Int {
+        if (decoder !is JsonDecoder) return decoder.decodeInt()
+        val value = decoder.decodeJsonElement().jsonPrimitive
+        return value.intOrNull ?: value.content.trim().toIntOrNull() ?: Tournament.TEAM_LEVEL
+    }
+
+    override fun serialize(encoder: Encoder, value: Int) {
+        when {
+            encoder !is JsonEncoder -> encoder.encodeInt(value)
+            value == Tournament.TEAM_LEVEL -> encoder.encodeJsonElement(JsonPrimitive("team"))
+            else -> encoder.encodeJsonElement(JsonPrimitive(value))
+        }
+    }
 }
 
 @Serializable

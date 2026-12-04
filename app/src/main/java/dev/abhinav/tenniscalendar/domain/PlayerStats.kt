@@ -52,6 +52,8 @@ object PlayerStats {
             }
 
         for (t in cumulativeCompleted(tourList, displayedMonth)) {
+            // Team events are won by countries, not players.
+            if (t.isTeamEvent) continue
             val winner = t.winner ?: continue
             val runnerUp = t.runnerUp ?: continue
             val surface = t.surfaceEnum

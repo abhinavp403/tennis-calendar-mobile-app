@@ -28,6 +28,8 @@ import dev.abhinav.tenniscalendar.model.Tournament
 import dev.abhinav.tenniscalendar.ui.common.FullScreenDialog
 import dev.abhinav.tenniscalendar.ui.common.TournamentBadge
 import dev.abhinav.tenniscalendar.ui.common.TournamentDetailSheet
+import dev.abhinav.tenniscalendar.ui.common.championLabel
+import dev.abhinav.tenniscalendar.ui.common.runnerUpLabel
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
 import dev.abhinav.tenniscalendar.ui.theme.tierAccent
 
@@ -104,13 +106,13 @@ private fun ResultRow(t: Tournament, tour: Tour, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                "🏆 ${t.winnerFull ?: t.winner ?: ""}",
+                "🏆 ${t.championLabel().orEmpty()}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val runnerUp = t.runnerUpFull ?: t.runnerUp
+            val runnerUp = t.runnerUpLabel()
             if (!runnerUp.isNullOrBlank()) {
                 Text(
                     "🥈 $runnerUp",

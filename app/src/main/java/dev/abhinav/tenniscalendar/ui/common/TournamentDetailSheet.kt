@@ -75,9 +75,9 @@ fun TournamentDetailSheet(tournament: Tournament, tour: Tour, onDismiss: () -> U
                 Spacer(Modifier.height(20.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Spacer(Modifier.height(16.dp))
-                ResultRow("Champion", tournament.winnerFull ?: tournament.winner!!, highlight = true)
+                ResultRow("Champion", tournament.championLabel()!!, highlight = true)
                 Spacer(Modifier.height(10.dp))
-                ResultRow("Runner-up", tournament.runnerUpFull ?: tournament.runnerUp!!, highlight = false)
+                ResultRow("Runner-up", tournament.runnerUpLabel()!!, highlight = false)
                 tournament.score?.let {
                     Spacer(Modifier.height(10.dp))
                     ResultRow("Score", it, highlight = false)

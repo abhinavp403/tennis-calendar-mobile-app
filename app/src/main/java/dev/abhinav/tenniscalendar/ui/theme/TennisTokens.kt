@@ -3,6 +3,7 @@ package dev.abhinav.tenniscalendar.ui.theme
 import androidx.compose.ui.graphics.Color
 import dev.abhinav.tenniscalendar.model.Surface
 import dev.abhinav.tenniscalendar.model.Tour
+import dev.abhinav.tenniscalendar.model.Tournament
 
 /**
  * Tier / tour design tokens ported from the web `TournamentLogo.LEVEL_STYLES` and `App.jsx`.
@@ -20,6 +21,8 @@ object TennisTokens {
     private val MastersLight = Color(0xFFB45309)
     private val FiveLight = Color(0xFF2563EB)
     private val TwoFiftyLight = Color(0xFF4B5563)
+    private val TeamDark = Color(0xFF2DD4BF)      // team events — teal
+    private val TeamLight = Color(0xFF0F766E)
 
     // Tour accents.
     val AtpAccent = Color(0xFF0066CC)
@@ -29,6 +32,7 @@ object TennisTokens {
         2000, 1500 -> if (dark) GrandSlamDark else GrandSlamLight
         1000 -> if (dark) MastersDark else MastersLight
         500 -> if (dark) FiveDark else FiveLight
+        Tournament.TEAM_LEVEL -> if (dark) TeamDark else TeamLight
         else -> if (dark) TwoFiftyDark else TwoFiftyLight
     }
 
@@ -51,6 +55,7 @@ object TennisTokens {
         1000 -> if (tour == Tour.ATP) "Masters 1000" else "WTA 1000"
         500 -> "${tour.label} 500"
         250 -> "${tour.label} 250"
+        Tournament.TEAM_LEVEL -> "Team event"
         else -> "$level"
     }
 
