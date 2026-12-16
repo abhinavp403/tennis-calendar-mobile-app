@@ -149,15 +149,14 @@ class CalendarViewModel(
     fun raceTour(tour: Tour): RaceTour? = data?.race?.forTour(tour)
 
     /**
-     * Finals line for the Race header, e.g. "ATP Finals · Turin · Nov 15–Nov 22": the first
-     * tournament for [tour] whose name contains "finals" and starts in the current year. Null if
+     * Finals line for the Race header, e.g. "ATP Finals · Turin · Nov 15–Nov 22": the
+     * season-ending Finals (level 1500) for [tour] that starts in the current year. Null if
      * there's no such tournament.
      */
     fun raceFinalsLine(tour: Tour): String? {
         val year = java.time.Year.now().value
         val finals = data?.tournaments?.forTour(tour)?.firstOrNull { t ->
-            t.name.contains("finals", ignoreCase = true) &&
-                parseDate(t.start)?.year == year
+            t.level == 1500 && parseDate(t.start)?.year == year
         } ?: return null
         val city = finals.location.substringBefore(",").trim()
         val fmt = DateTimeFormatter.ofPattern("MMM d")
