@@ -296,9 +296,13 @@ fun CalendarScreen(
             )
         }
         Overlay.CHAMPIONS -> {
-            val champions = remember(state.tour) { viewModel.seasonTournaments().filter { it.isCompleted } }
+            val season = state.month.year
+            val champions = remember(state.tour, season) {
+                viewModel.seasonTournaments().filter { it.isCompleted && it.season == season }
+            }
             ChampionsWallDialog(
                 completed = champions,
+                season = season,
                 tour = state.tour,
                 onDismiss = { overlay = null },
             )

@@ -60,6 +60,7 @@ fun MonthSummaryDialog(
 @Composable
 fun ChampionsWallDialog(
     completed: List<Tournament>,
+    season: Int,
     tour: Tour,
     onDismiss: () -> Unit,
 ) {
@@ -69,11 +70,11 @@ fun ChampionsWallDialog(
     )
     FullScreenDialog(
         title = "Champions Wall",
-        subtitle = "${tour.label} · ${completed.size} titles",
+        subtitle = "${tour.label} · $season · ${completed.size} title" + if (completed.size == 1) "" else "s",
         onDismiss = onDismiss,
     ) {
         if (sorted.isEmpty()) {
-            EmptyState("No champions yet.")
+            EmptyState("No champions yet in $season.")
         } else {
             LazyColumn(Modifier.fillMaxSize()) {
                 items(sorted, key = { it.id }) { t ->

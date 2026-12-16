@@ -64,6 +64,9 @@ data class Tournament(
 
     val surfaceEnum: Surface? get() = Surface.fromRaw(surface)
 
+    /** The season (year) the event belongs to, taken from its end date; null if unparseable. */
+    val season: Int? get() = runCatching { java.time.LocalDate.parse(end).year }.getOrNull()
+
     companion object {
         /** [level] of a team event (`"level": "team"` in the feed); sorts below every tier. */
         const val TEAM_LEVEL = 0
