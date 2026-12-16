@@ -68,7 +68,7 @@ fun TournamentDetailSheet(tournament: Tournament, tour: Tour, onDismiss: () -> U
                 } else {
                     InfoPill(tournament.surface)
                 }
-                InfoPill(dateRange(tournament))
+                InfoPill(tournament.dateRangeLabel())
             }
 
             if (tournament.isCompleted) {
@@ -140,9 +140,9 @@ private fun ResultRow(label: String, value: String, highlight: Boolean) {
     }
 }
 
-private fun dateRange(t: Tournament): String {
-    val start = runCatching { LocalDate.parse(t.start) }.getOrNull()
-    val end = runCatching { LocalDate.parse(t.end) }.getOrNull()
+fun Tournament.dateRangeLabel(): String {
+    val start = runCatching { LocalDate.parse(this.start) }.getOrNull()
+    val end = runCatching { LocalDate.parse(this.end) }.getOrNull()
     if (start == null || end == null) return ""
     return "${start.format(DATE_RANGE)} – ${end.format(DATE_RANGE_YEAR)}"
 }

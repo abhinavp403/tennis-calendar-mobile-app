@@ -311,6 +311,7 @@ fun CalendarScreen(
             val all = remember(state.tour) { viewModel.seasonTournaments() }
             TournamentSearchDialog(
                 all = all,
+                season = state.month.year,
                 tour = state.tour,
                 onDismiss = { overlay = null },
             )

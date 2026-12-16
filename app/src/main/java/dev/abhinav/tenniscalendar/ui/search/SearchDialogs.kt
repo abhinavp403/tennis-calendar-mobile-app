@@ -1,6 +1,9 @@
 package dev.abhinav.tenniscalendar.ui.search
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +17,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,6 +46,7 @@ import dev.abhinav.tenniscalendar.ui.common.FullScreenDialog
 import dev.abhinav.tenniscalendar.ui.common.TournamentBadge
 import dev.abhinav.tenniscalendar.ui.common.TournamentDetailSheet
 import dev.abhinav.tenniscalendar.ui.common.countryFlag
+import dev.abhinav.tenniscalendar.ui.common.dateRangeLabel
 import dev.abhinav.tenniscalendar.ui.stats.PlayerProfileDialog
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
 import dev.abhinav.tenniscalendar.ui.theme.tierAccent
@@ -48,24 +54,46 @@ import dev.abhinav.tenniscalendar.ui.theme.tierAccent
 @Composable
 fun TournamentSearchDialog(
     all: List<Tournament>,
+    season: Int,
     tour: Tour,
     onDismiss: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<Tournament?>(null) }
-    val results = remember(query, all) {
-        if (query.isBlank()) all
-        else all.filter {
+    // One season at a time, so each tournament appears once. Opens on the season on screen.
+    val years = remember(all) { all.mapNotNull { it.season }.distinct().sorted() }
+    var year by remember(years) { mutableIntStateOf(if (season in years) season else years.lastOrNull() ?: season) }
+    val inYear = remember(all, year) { all.filter { it.season == year }.sortedBy { it.start } }
+    val results = remember(query, inYear) {
+        if (query.isBlank()) inYear
+        else inYear.filter {
             NameMatch.fold(it.name).contains(NameMatch.fold(query)) ||
                 NameMatch.fold(it.location).contains(NameMatch.fold(query))
         }
     }
     // Jump back to the top whenever the query changes so a cleared/edited search shows from the top.
     val listState = rememberLazyListState()
-    LaunchedEffect(query) { listState.scrollToItem(0) }
+    LaunchedEffect(query, year) { listState.scrollToItem(0) }
 
     FullScreenDialog(title = "Find Tournament", subtitle = tour.label, onDismiss = onDismiss) {
         SearchField(query, "Tournament or location", TennisTokens.tourAccent(tour)) { query = it }
+        if (years.size > 1) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                years.forEach { y ->
+                    FilterChip(
+                        selected = y == year,
+                        onClick = { year = y },
+                        label = { Text(y.toString()) },
+                    )
+                }
+            }
+        }
         LazyColumn(Modifier.fillMaxSize(), state = listState) {
             items(results, key = { it.id }) { t ->
                 Row(
@@ -86,9 +114,14 @@ fun TournamentSearchDialog(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            t.location,
+                            // City only, so the dates fit on the line; search still matches the full location.
+                            listOf(t.location.substringBefore(",").trim(), t.dateRangeLabel())
+                                .filter { it.isNotBlank() }
+                                .joinToString(" · "),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     Text(
