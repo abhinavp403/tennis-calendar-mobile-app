@@ -81,4 +81,35 @@ class PlayerStatsTest {
         assertTrue(throughJune.any { it.name == "P. Jan" })
         assertTrue("August result excluded through June", throughJune.none { it.name == "P. Aug" })
     }
+
+    @Test
+    fun `career splits finals by season, newest first, with an all-seasons total`() {
+        val list = listOf(
+            t("a26", 250, "2026-02-01", winner = "J. Sinner", runnerUp = "C. Alcaraz"),
+            t("b26", 500, "2026-09-01", winner = "C. Alcaraz", runnerUp = "J. Sinner"),
+            t("a27", 250, "2027-02-01", winner = "J. Sinner", runnerUp = "T. Fritz"),
+            t("c27", 1000, "2027-03-01", winner = "T. Fritz", runnerUp = "A. Rublev"),
+        )
+        val career = PlayerStats.career(list, "J. Sinner")
+        assertEquals(listOf(2027, 2026), career.bySeason.keys.toList())
+        assertEquals(1, career.bySeason.getValue(2027).wins)
+        assertEquals(1, career.bySeason.getValue(2026).wins)
+        assertEquals(1, career.bySeason.getValue(2026).runnerUp)
+        val total = career.total!!
+        assertEquals(2, total.wins)
+        assertEquals(1, total.runnerUp)
+        assertEquals(listOf("a26", "a27"), total.titles.map { it.id })
+    }
+
+    @Test
+    fun `career leaves out seasons without a final and has no total for a player without finals`() {
+        val list = listOf(
+            t("a26", 250, "2026-02-01", winner = "J. Sinner", runnerUp = "C. Alcaraz"),
+            t("a27", 250, "2027-02-01", winner = "T. Fritz", runnerUp = "A. Rublev"),
+        )
+        assertEquals(listOf(2026), PlayerStats.career(list, "J. Sinner").bySeason.keys.toList())
+        val none = PlayerStats.career(list, "B. Shelton")
+        assertEquals(null, none.total)
+        assertTrue(none.bySeason.isEmpty())
+    }
 }

@@ -1,6 +1,7 @@
 package dev.abhinav.tenniscalendar.data
 
 import dev.abhinav.tenniscalendar.model.PlayersResponse
+import dev.abhinav.tenniscalendar.model.ProfilesResponse
 import dev.abhinav.tenniscalendar.model.RaceResponse
 import dev.abhinav.tenniscalendar.model.RankingsResponse
 import dev.abhinav.tenniscalendar.model.TournamentsResponse
@@ -22,6 +23,9 @@ interface TennisApi {
 
     @GET("race.json")
     suspend fun getRace(): RaceResponse
+
+    @GET("profiles.json")
+    suspend fun getProfiles(): ProfilesResponse
 
     companion object {
         const val BASE_URL =

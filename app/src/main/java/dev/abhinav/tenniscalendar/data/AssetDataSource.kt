@@ -15,6 +15,7 @@ class AssetDataSource(private val context: Context) {
             rankings = asset("rankings.json"),
             players = runCatching { asset("players.json") }.getOrNull(),
             race = runCatching { asset("race.json") }.getOrNull(),
+            profiles = runCatching { asset("profiles.json") }.getOrNull(),
         )
     }.getOrNull()
 

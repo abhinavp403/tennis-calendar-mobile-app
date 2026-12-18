@@ -182,10 +182,49 @@ data class RaceResponse(
     fun forTour(tour: Tour): RaceTour? = if (tour == Tour.ATP) atp else wta
 }
 
+/**
+ * One player's basic facts from profiles.json, built weekly from Wikipedia/Wikidata by a GitHub
+ * Action (the app never scrapes). Every field is optional; [missing] marks a player the script
+ * couldn't find, which is treated exactly like no entry.
+ */
+@Serializable
+data class PlayerProfile(
+    val full: String? = null,
+    /** Date of birth, `YYYY-MM-DD`. Age is computed at display time. */
+    val dob: String? = null,
+    val heightCm: Int? = null,
+    /** "right" | "left". */
+    val plays: String? = null,
+    /** "one-handed" | "two-handed". */
+    val backhand: String? = null,
+    val turnedPro: Int? = null,
+    val careerHigh: Int? = null,
+    /** `YYYY-MM-DD`. */
+    val careerHighDate: String? = null,
+    /** Main-tour singles titles; 0 is a real value. */
+    val careerTitles: Int? = null,
+    val birthplace: String? = null,
+    val coach: String? = null,
+    val missing: Boolean = false,
+)
+
+/**
+ * profiles.json — `{ atp: { "J. Sinner": PlayerProfile, … }, wta: { … } }`, keyed by the same
+ * abbreviated name as the other feeds. Optional: unavailable means no details are shown.
+ */
+@Serializable
+data class ProfilesResponse(
+    val atp: Map<String, PlayerProfile> = emptyMap(),
+    val wta: Map<String, PlayerProfile> = emptyMap(),
+) {
+    fun forTour(tour: Tour): Map<String, PlayerProfile> = if (tour == Tour.ATP) atp else wta
+}
+
 /** The payloads bundled so the repository can hand the UI a single consistent snapshot. */
 data class TennisData(
     val tournaments: TournamentsResponse,
     val rankings: RankingsResponse,
     val players: PlayersResponse = PlayersResponse(),
     val race: RaceResponse? = null,
+    val profiles: ProfilesResponse = ProfilesResponse(),
 )

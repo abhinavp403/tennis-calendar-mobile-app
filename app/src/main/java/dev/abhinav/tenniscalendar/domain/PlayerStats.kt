@@ -61,13 +61,13 @@ object PlayerStats {
             bucket(winner, t.winnerFull).apply {
                 points += CHAMPION_POINTS[t.level] ?: 0
                 wins += 1
-                titles += t.name
+                titles += t
                 if (surface != null) surfaceWins[surface] = (surfaceWins[surface] ?: 0) + 1
             }
             bucket(runnerUp, t.runnerUpFull).apply {
                 points += RUNNER_UP_POINTS[t.level] ?: 0
                 runnerUp2 += 1
-                runnerUps += t.name
+                runnerUps += t
                 if (surface != null) surfaceFinals[surface] = (surfaceFinals[surface] ?: 0) + 1
             }
         }
@@ -107,6 +107,23 @@ object PlayerStats {
         }
     }
 
+    /**
+     * One player's record split by season plus the all-seasons total, for the profile. [name] is
+     * matched like the ranking history (exact, then surname fallback). Seasons come from each
+     * event's end date; seasons without a final for the player are left out.
+     */
+    fun career(tourList: List<Tournament>, name: String): PlayerCareer {
+        val completed = tourList.filter { it.isCompleted && it.season != null }
+        fun statIn(events: List<Tournament>, throughYear: Int): PlayerStat? =
+            NameMatch.bestMatch(leaderboard(events, YearMonth.of(throughYear, 12)), name) { it.name }
+        val bySeason = completed.groupBy { it.season!! }
+            .mapNotNull { (year, events) -> statIn(events, year)?.let { year to it } }
+            .sortedByDescending { it.first }
+            .toMap()
+        val lastYear = completed.maxOfOrNull { it.season!! }
+        return PlayerCareer(total = lastYear?.let { statIn(completed, it) }, bySeason = bySeason)
+    }
+
     private class MutableStat(
         val name: String,
         var fullName: String,
@@ -115,10 +132,16 @@ object PlayerStats {
         var runnerUp2: Int = 0,
         val surfaceWins: MutableMap<Surface, Int> = mutableMapOf(),
         val surfaceFinals: MutableMap<Surface, Int> = mutableMapOf(),
-        val titles: MutableList<String> = mutableListOf(),
-        val runnerUps: MutableList<String> = mutableListOf(),
+        val titles: MutableList<Tournament> = mutableListOf(),
+        val runnerUps: MutableList<Tournament> = mutableListOf(),
     )
 }
+
+/**
+ * [total] is every season combined (null if no finals at all); [bySeason] is newest season first,
+ * each with its own season rank.
+ */
+data class PlayerCareer(val total: PlayerStat?, val bySeason: Map<Int, PlayerStat>)
 
 data class PlayerStat(
     val rank: Int,
@@ -134,8 +157,10 @@ data class PlayerStat(
     val surfaceWins: Map<Surface, Int>,
     /** Finals reached (wins + runner-ups) per surface. */
     val surfaceFinals: Map<Surface, Int>,
-    val titles: List<String>,
-    val runnerUps: List<String>,
+    /** Finals won, in date order. */
+    val titles: List<Tournament>,
+    /** Finals lost, in date order. */
+    val runnerUps: List<Tournament>,
 ) {
     /** Win rate across finals contested, as a whole-number percentage. */
     val winPercent: Int get() = if (total == 0) 0 else (wins * 100f / total).roundToInt()

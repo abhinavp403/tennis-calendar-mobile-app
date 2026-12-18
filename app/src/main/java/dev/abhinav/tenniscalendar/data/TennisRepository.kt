@@ -1,11 +1,14 @@
 package dev.abhinav.tenniscalendar.data
 
 import dev.abhinav.tenniscalendar.model.PlayersResponse
+import dev.abhinav.tenniscalendar.model.ProfilesResponse
 import dev.abhinav.tenniscalendar.model.RaceResponse
 import dev.abhinav.tenniscalendar.model.RankingsResponse
 import dev.abhinav.tenniscalendar.model.TennisData
 import dev.abhinav.tenniscalendar.model.TournamentsResponse
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
@@ -40,37 +43,56 @@ class TennisRepository(
 
     suspend fun load(): DataResult<TennisData> = withContext(ioDispatcher) {
         try {
-            val tournaments = api.getTournaments()
-            val rankings = api.getRankings()
-            // players.json is optional: a 404/parse issue must not fail the whole load, so it falls
-            // back to empty (flags then come only from the rankings feed).
-            val players = try {
-                api.getPlayers()
-            } catch (e: IOException) {
-                PlayersResponse()
-            } catch (e: HttpException) {
-                PlayersResponse()
-            } catch (e: kotlinx.serialization.SerializationException) {
-                PlayersResponse()
+            coroutineScope {
+                // profiles.json is optional and only feeds the player profile, so it's fetched alongside
+                // the rest rather than adding a round-trip. On failure fall back to the last cached copy,
+                // then to none; a 404 means the file was removed, so the cached copy is dropped too.
+                val profilesFetch = async {
+                    try {
+                        api.getProfiles()
+                    } catch (e: IOException) {
+                        null
+                    } catch (e: HttpException) {
+                        if (e.code() == 404) ProfilesResponse() else null
+                    } catch (e: kotlinx.serialization.SerializationException) {
+                        null
+                    }
+                }
+                val tournaments = api.getTournaments()
+                val rankings = api.getRankings()
+                // players.json is optional: a 404/parse issue must not fail the whole load, so it falls
+                // back to empty (flags then come only from the rankings feed).
+                val players = try {
+                    api.getPlayers()
+                } catch (e: IOException) {
+                    PlayersResponse()
+                } catch (e: HttpException) {
+                    PlayersResponse()
+                } catch (e: kotlinx.serialization.SerializationException) {
+                    PlayersResponse()
+                }
+                // race.json is optional too: a missing/broken file must not fail the whole load.
+                val race: RaceResponse? = try {
+                    api.getRace()
+                } catch (e: IOException) {
+                    null
+                } catch (e: HttpException) {
+                    null
+                } catch (e: kotlinx.serialization.SerializationException) {
+                    null
+                }
+                val fetchedProfiles: ProfilesResponse? = profilesFetch.await()
+                val profiles = fetchedProfiles ?: parseProfiles(cache.readProfiles())
+                cache.save(
+                    json.encodeToString(TournamentsResponse.serializer(), tournaments),
+                    json.encodeToString(RankingsResponse.serializer(), rankings),
+                    json.encodeToString(PlayersResponse.serializer(), players),
+                    race?.let { json.encodeToString(RaceResponse.serializer(), it) },
+                    fetchedProfiles?.let { json.encodeToString(ProfilesResponse.serializer(), it) },
+                )
+                runCatching { onCacheUpdated() }
+                DataResult.Success(TennisData(tournaments, rankings, players, race, profiles), fromCache = false)
             }
-            // race.json is optional too: a missing/broken file must not fail the whole load.
-            val race: RaceResponse? = try {
-                api.getRace()
-            } catch (e: IOException) {
-                null
-            } catch (e: HttpException) {
-                null
-            } catch (e: kotlinx.serialization.SerializationException) {
-                null
-            }
-            cache.save(
-                json.encodeToString(TournamentsResponse.serializer(), tournaments),
-                json.encodeToString(RankingsResponse.serializer(), rankings),
-                json.encodeToString(PlayersResponse.serializer(), players),
-                race?.let { json.encodeToString(RaceResponse.serializer(), it) },
-            )
-            runCatching { onCacheUpdated() }
-            DataResult.Success(TennisData(tournaments, rankings, players, race), fromCache = false)
         } catch (e: IOException) {
             fallBackToCache(DataError.NO_CONNECTION_NO_CACHE)
         } catch (e: HttpException) {
@@ -101,6 +123,11 @@ class TennisRepository(
             race = cached.race?.let {
                 runCatching { json.decodeFromString(RaceResponse.serializer(), it) }.getOrNull()
             },
+            profiles = parseProfiles(cached.profiles),
         )
     }.getOrNull()
+
+    private fun parseProfiles(raw: String?): ProfilesResponse =
+        raw?.let { runCatching { json.decodeFromString(ProfilesResponse.serializer(), it) }.getOrNull() }
+            ?: ProfilesResponse()
 }
