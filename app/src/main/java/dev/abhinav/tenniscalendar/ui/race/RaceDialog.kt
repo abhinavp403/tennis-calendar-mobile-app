@@ -58,7 +58,6 @@ import dev.abhinav.tenniscalendar.ui.common.RankingPointsExplainerDialog
 import dev.abhinav.tenniscalendar.ui.common.countryFlag
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
 import java.time.LocalDate
-import java.time.Year
 import java.time.format.DateTimeFormatter
 
 private val Gold = Color(0xFFFBBF24)
@@ -87,7 +86,8 @@ fun RaceDialog(
 
     val topN = if (players.isEmpty()) "" else "Top ${players.size} "
     val asOf = race?.asOf?.let { formatAsOf(it) }
-    val subtitle = "$topN${tour.label} Singles" + (asOf?.let { " · As of $it" } ?: "")
+    val season = race?.season?.let { "$it · " }.orEmpty()
+    val subtitle = "$season$topN${tour.label} Singles" + (asOf?.let { " · As of $it" } ?: "")
 
     FullScreenDialog(
         title = "🏁 Race to the Finals",
@@ -144,7 +144,7 @@ fun RaceDialog(
                     }
                     Text(
                         "Top 8 qualify. GAP shows each player's cushion over #9, or the points still " +
-                            "needed to reach #8. Exception: a ${Year.now().value} Grand Slam champion " +
+                            "needed to reach #8. Exception: a ${race?.seasonYear()} Grand Slam champion " +
                             "ranked 8–20 takes the 8th spot.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

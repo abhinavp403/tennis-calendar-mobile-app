@@ -7,6 +7,7 @@ import dev.abhinav.tenniscalendar.model.RankingPlayer
 import dev.abhinav.tenniscalendar.model.Tour
 import dev.abhinav.tenniscalendar.work.RaceAlertLogic
 import dev.abhinav.tenniscalendar.work.RankingAlertLogic
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -96,6 +97,19 @@ class AlertLogicTest {
     }
 
     // --- Race ---
+
+    @Test
+    fun `last season's standings don't become new qualifiers after New Year`() {
+        // Shaped like the live Gist: a season, but no asOf.
+        val raw = """{"atp": {"season": 2026, "asOf": null, "players": [{"rank": 1, "name": "J. Sinner", "qualified": true}]}}"""
+        val race = Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true }
+            .decodeFromString(RaceResponse.serializer(), raw)
+        val december = RaceAlertLogic.qualifiers(race, today = LocalDate.of(2026, 12, 31)).map { it.id }
+        val january = RaceAlertLogic.qualifiers(race, today = LocalDate.of(2027, 1, 1)).map { it.id }
+        assertEquals(listOf("atp:2026:j. sinner"), december)
+        assertEquals(december, january)
+        assertEquals(2025, RaceTour(asOf = "2025-10-05").seasonYear(LocalDate.of(2027, 1, 1)))
+    }
 
     @Test
     fun `missing asOf falls back to the current year for the season`() {

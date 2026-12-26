@@ -179,7 +179,17 @@ data class RacePlayer(
 data class RaceTour(
     val asOf: String? = null,
     val players: List<RacePlayer> = emptyList(),
-)
+    val season: Int? = null,
+) {
+    /**
+     * The season these standings belong to: the feed's own [season], else the year of [asOf], else
+     * [today]'s. Last year's standings stay in the feed after New Year, so today comes last.
+     */
+    fun seasonYear(today: java.time.LocalDate = java.time.LocalDate.now()): Int =
+        season
+            ?: asOf?.take(4)?.takeIf { it.length == 4 && it.all(Char::isDigit) }?.toInt()
+            ?: today.year
+}
 
 /**
  * race.json — the current-season "Race to the Finals" standings. Entirely optional: a missing file

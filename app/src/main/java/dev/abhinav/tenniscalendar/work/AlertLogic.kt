@@ -78,11 +78,10 @@ object RaceAlertLogic {
 
     data class Qualifier(val id: String, val tour: Tour, val player: RacePlayer)
 
-    /** [today] supplies the season when the feed's `asOf` is missing, so ids never lose their year. */
+    /** [today] supplies the season when the feed doesn't say, so ids never lose their year. */
     fun qualifiers(race: RaceResponse, today: LocalDate = LocalDate.now()): List<Qualifier> = Tour.entries.flatMap { tour ->
         val raceTour = race.forTour(tour) ?: return@flatMap emptyList()
-        val season = raceTour.asOf?.take(4)?.takeIf { it.length == 4 && it.all(Char::isDigit) }
-            ?: today.year.toString()
+        val season = raceTour.seasonYear(today)
         raceTour.players
             .filter { it.qualified && it.name.isNotBlank() }
             .map { Qualifier("${tour.key}:$season:${NameMatch.fold(it.name)}", tour, it) }
