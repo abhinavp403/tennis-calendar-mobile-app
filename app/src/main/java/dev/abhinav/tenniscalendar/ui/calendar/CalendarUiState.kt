@@ -83,7 +83,7 @@ data class CalendarUiState(
     // Persisted snapshot (derived once per input change, kept here so the UI stays dumb)
     val monthTournaments: List<Tournament> = emptyList(),
     val leaderboard: List<PlayerStat> = emptyList(),
-    /** Full-season YTD leaderboard (latest data), independent of the displayed month — for player search. */
+    /** Leaderboard over every season (latest data), independent of the displayed month — for player search. */
     val searchLeaderboard: List<PlayerStat> = emptyList(),
     val rankings: List<RankingRow> = emptyList(),
     val rankingSnapshotLabel: String? = null,

@@ -83,6 +83,21 @@ class PlayerStatsTest {
     }
 
     @Test
+    fun `the season leaderboard starts from zero each year`() {
+        val list = listOf(
+            t("a26", 2000, "2026-02-01", winner = "J. Sinner", runnerUp = "C. Alcaraz"),
+            // Starts in December, ends in January: counts for the year it ends in.
+            t("b27", 250, "2027-01-03", winner = "J. Sinner", runnerUp = "T. Fritz").copy(start = "2026-12-28"),
+        )
+        assertTrue(PlayerStats.seasonLeaderboard(list.take(1), YearMonth.of(2027, 1)).isEmpty())
+        val jan = PlayerStats.seasonLeaderboard(list, YearMonth.of(2027, 1))
+        assertEquals(mapOf("J. Sinner" to 250, "T. Fritz" to 165), jan.associate { it.name to it.points })
+        assertEquals(2000, PlayerStats.seasonLeaderboard(list, YearMonth.of(2026, 12)).first().points)
+        // Search still spans both seasons.
+        assertEquals(2250, PlayerStats.leaderboard(list, YearMonth.of(2027, 1)).first().points)
+    }
+
+    @Test
     fun `career splits finals by season, newest first, with an all-seasons total`() {
         val list = listOf(
             t("a26", 250, "2026-02-01", winner = "J. Sinner", runnerUp = "C. Alcaraz"),

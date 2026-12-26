@@ -30,6 +30,7 @@ import dev.abhinav.tenniscalendar.ui.common.countryFlag
 @Composable
 fun PlayerStatsDialog(
     leaderboard: List<PlayerStat>,
+    season: Int,
     tour: Tour,
     onDismiss: () -> Unit,
 ) {
@@ -37,10 +38,17 @@ fun PlayerStatsDialog(
 
     FullScreenDialog(
         title = "Player Stats",
-        subtitle = "${tour.label} · Year to date",
+        subtitle = "${tour.label} · $season · Year to date",
         onDismiss = onDismiss,
     ) {
-        Column(Modifier.fillMaxSize()) {
+        if (leaderboard.isEmpty()) {
+            Text(
+                "No finals played yet in $season.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(32.dp),
+            )
+        } else Column(Modifier.fillMaxSize()) {
             // Header stays pinned; only the rows below it scroll.
             LeaderboardHeader()
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

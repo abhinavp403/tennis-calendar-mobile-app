@@ -30,7 +30,7 @@ object PlayerStats {
     )
 
     /**
-     * All completed tournaments from season start through the end of [displayedMonth], keyed off the
+     * All completed tournaments in [tourList], whatever their season, through the end of [displayedMonth], keyed off the
      * tournament end date. Equivalent to the web `cumulativeCompleted(tourList, currentMonth)`.
      */
     fun cumulativeCompleted(tourList: List<Tournament>, displayedMonth: YearMonth): List<Tournament> {
@@ -41,7 +41,11 @@ object PlayerStats {
         }
     }
 
-    /** Computes the YTD leaderboard for [tourList] up to and including [displayedMonth]. */
+    /** The leaderboard for [displayedMonth]'s own season, so each year starts from zero. */
+    fun seasonLeaderboard(tourList: List<Tournament>, displayedMonth: YearMonth): List<PlayerStat> =
+        leaderboard(tourList.filter { it.season == displayedMonth.year }, displayedMonth)
+
+    /** Computes the leaderboard over every season in [tourList] up to and including [displayedMonth]. */
     fun leaderboard(tourList: List<Tournament>, displayedMonth: YearMonth): List<PlayerStat> {
         val acc = LinkedHashMap<String, MutableStat>()
 

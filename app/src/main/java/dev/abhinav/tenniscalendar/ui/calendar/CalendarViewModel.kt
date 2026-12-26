@@ -266,11 +266,11 @@ class CalendarViewModel(
                 ?: countryBySurname[NameMatch.surname(name)]?.ifBlank { null }
         }
 
-        val leaderboard = PlayerStats.leaderboard(tourList, month)
+        val leaderboard = PlayerStats.seasonLeaderboard(tourList, month)
             .map { it.copy(country = countryOf(it.name)) }
 
-        // Player search always uses the latest full-season standings, regardless of the month on
-        // screen — so we aggregate through the most recent month that has any completed result.
+        // Player search covers every season, regardless of the month on screen, so players stay
+        // findable when a new year starts — so we aggregate through the most recent month that has any completed result.
         val latestMonth = tourList
             .filter { it.isCompleted }
             .mapNotNull { parseDate(it.end)?.let { d2 -> YearMonth.from(d2) } }

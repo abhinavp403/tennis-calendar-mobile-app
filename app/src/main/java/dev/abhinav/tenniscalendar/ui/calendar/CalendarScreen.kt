@@ -268,7 +268,7 @@ fun CalendarScreen(
     }
 
     when (overlay) {
-        Overlay.STATS -> PlayerStatsDialog(state.leaderboard, state.tour) { overlay = null }
+        Overlay.STATS -> PlayerStatsDialog(state.leaderboard, state.month.year, state.tour) { overlay = null }
         Overlay.RANKINGS -> RankingsDialog(
             rankings = state.rankings,
             tour = state.tour,
