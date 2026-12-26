@@ -38,6 +38,16 @@ sealed interface RankingMovement {
     data object Same : RankingMovement
     data class Up(val places: Int) : RankingMovement
     data class Down(val places: Int) : RankingMovement
+
+    companion object {
+        /** Movement from [previous] (null if not listed in the snapshot before) to [current]. */
+        fun between(previous: Int?, current: Int): RankingMovement = when {
+            previous == null -> New
+            previous == current -> Same
+            previous > current -> Up(previous - current)
+            else -> Down(current - previous)
+        }
+    }
 }
 
 data class RankingRow(

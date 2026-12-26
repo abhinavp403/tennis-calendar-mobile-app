@@ -2,6 +2,7 @@ package dev.abhinav.tenniscalendar
 
 import dev.abhinav.tenniscalendar.domain.RankingHistory
 import dev.abhinav.tenniscalendar.model.RankingPlayer
+import dev.abhinav.tenniscalendar.ui.calendar.RankingMovement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -105,5 +106,27 @@ class RankingHistoryTest {
     @Test
     fun `player never ranked gives null`() {
         assertNull(RankingHistory.forPlayer(snapshots, "N. Nobody"))
+    }
+
+    @Test
+    fun `standing is the latest snapshot, with the rank before it`() {
+        assertEquals(RankingHistory.Standing(1, 9_900, 1, 2), RankingHistory.standing(snapshots, "J. Sinner"))
+        // Listed in March, but not in either July snapshot.
+        assertEquals(RankingHistory.Standing(null, null, null, 2), RankingHistory.standing(snapshots, "A. Zverev"))
+
+        val moved = mapOf("2026-07-13" to listOf(p(5, "J. Sinner")), "2026-07-27" to listOf(p(2, "J. Sinner")))
+        assertEquals(5, RankingHistory.standing(moved, "J. Sinner")?.previousRank)
+
+        val first = mapOf("2026-07-27" to listOf(p(2, "J. Sinner")))
+        assertEquals(RankingHistory.Standing(2, 9_800, null, 1), RankingHistory.standing(first, "J. Sinner"))
+        assertNull(RankingHistory.standing(emptyMap(), "J. Sinner"))
+    }
+
+    @Test
+    fun `movement between two ranks`() {
+        assertEquals(RankingMovement.Up(3), RankingMovement.between(5, 2))
+        assertEquals(RankingMovement.Down(1), RankingMovement.between(1, 2))
+        assertEquals(RankingMovement.Same, RankingMovement.between(2, 2))
+        assertEquals(RankingMovement.New, RankingMovement.between(null, 2))
     }
 }

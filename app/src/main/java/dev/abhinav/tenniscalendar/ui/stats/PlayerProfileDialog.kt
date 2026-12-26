@@ -8,8 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,11 +19,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.SportsTennis
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,7 +41,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
@@ -58,9 +65,12 @@ import dev.abhinav.tenniscalendar.model.RankingPlayer
 import dev.abhinav.tenniscalendar.model.Surface
 import dev.abhinav.tenniscalendar.model.Tour
 import dev.abhinav.tenniscalendar.model.Tournament
+import dev.abhinav.tenniscalendar.ui.calendar.RankingMovement
 import dev.abhinav.tenniscalendar.ui.common.FullScreenDialog
 import dev.abhinav.tenniscalendar.ui.common.SurfacePill
+import dev.abhinav.tenniscalendar.ui.common.TournamentDetailSheet
 import dev.abhinav.tenniscalendar.ui.common.countryFlag
+import dev.abhinav.tenniscalendar.ui.rankings.MovementLabel
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
 import dev.abhinav.tenniscalendar.ui.theme.isAppInDarkTheme
 import dev.abhinav.tenniscalendar.ui.theme.surfaceAccent
@@ -134,6 +144,9 @@ fun PlayerProfileDialog(player: PlayerStat, tour: Tour, onDismiss: () -> Unit) {
         }
     }
 
+    val standing = remember(data) { data?.let { RankingHistory.standing(it.snapshots, player.name) } }
+    var selected by remember { mutableStateOf<Tournament?>(null) }
+
     FullScreenDialog(title = title, onDismiss = onDismiss) {
         Column(
             Modifier
@@ -141,9 +154,15 @@ fun PlayerProfileDialog(player: PlayerStat, tour: Tour, onDismiss: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
-            // Career highlights as pills under the name; they don't change with the season.
-            if (!details?.highlights.isNullOrEmpty()) {
-                HighlightPills(details!!.highlights)
+            // Career highlights under the name; they don't change with the season.
+            if (details?.careerHigh != null || details?.plays != null) {
+                HighlightCards(details.careerHigh, details.plays, tour)
+                Spacer(Modifier.height(16.dp))
+            }
+
+            // Always the latest ranking, whichever season is picked below.
+            standing?.let {
+                CurrentRanking(it)
                 Spacer(Modifier.height(16.dp))
             }
 
@@ -163,8 +182,6 @@ fun PlayerProfileDialog(player: PlayerStat, tour: Tour, onDismiss: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                PointsRow(stat)
-                Spacer(Modifier.height(16.dp))
                 FinalsCard(stat)
             }
 
@@ -176,7 +193,7 @@ fun PlayerProfileDialog(player: PlayerStat, tour: Tour, onDismiss: () -> Unit) {
             val bySeason = data?.career?.bySeason.orEmpty()
             if (season == null && multiSeason && bySeason.isNotEmpty()) {
                 SectionHeader("By season")
-                bySeason.forEach { (year, s) -> SeasonRow(year, s, tour) { season = year } }
+                bySeason.forEach { (year, s) -> SeasonRow(year, s) { season = year } }
             }
 
             history?.let {
@@ -201,11 +218,11 @@ fun PlayerProfileDialog(player: PlayerStat, tour: Tour, onDismiss: () -> Unit) {
             val runnerUps = stat?.runnerUps.orEmpty().sortedByDescending { it.end }
             if (titles.isNotEmpty()) {
                 SectionHeader("Titles (${titles.size})")
-                titles.groupBy { it.name to it.level }.values.forEach { FinalRow(it, won = true, showYear = tagged) }
+                titles.groupBy { it.name to it.level }.values.forEach { FinalRow(it, won = true, showYear = tagged) { t -> selected = t } }
             }
             if (runnerUps.isNotEmpty()) {
                 SectionHeader("Runner-up (${runnerUps.size})")
-                runnerUps.groupBy { it.name to it.level }.values.forEach { FinalRow(it, won = false, showYear = tagged) }
+                runnerUps.groupBy { it.name to it.level }.values.forEach { FinalRow(it, won = false, showYear = tagged) { t -> selected = t } }
             }
             if (details != null) {
                 Spacer(Modifier.height(20.dp))
@@ -218,6 +235,8 @@ fun PlayerProfileDialog(player: PlayerStat, tour: Tour, onDismiss: () -> Unit) {
             Spacer(Modifier.height(24.dp))
         }
     }
+    // Opens on top of the profile, so its scroll position stays put behind it.
+    selected?.let { TournamentDetailSheet(it, tour) { selected = null } }
 }
 
 private fun Map<String, List<RankingPlayer>>.inYear(year: Int) = filterKeys { it.startsWith("$year-") }
@@ -235,62 +254,142 @@ private fun SeasonChips(seasons: List<Int>, selected: Int?, onSelect: (Int?) -> 
     }
 }
 
-/** One-line career highlights (career high, playing hand) as outlined pills. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Two cards under the name: the career-high ranking, with the rank as its emblem (gold for a world
+ * No. 1, the tour color otherwise), and the playing hand. Stacked when there's little room.
+ */
 @Composable
-private fun HighlightPills(highlights: List<String>) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        highlights.forEach {
-            Text(
-                it,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50))
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
-            )
+private fun HighlightCards(careerHigh: PlayerDetails.CareerHigh?, plays: PlayerDetails.Plays?, tour: Tour) {
+    val accent = TennisTokens.tourAccent(tour)
+    val rankCard: (@Composable (Modifier) -> Unit)? = careerHigh?.let {
+        { modifier ->
+            val numberOne = it.rank == 1
+            HighlightCard(
+                title = "Career high",
+                detail = it.month,
+                description = "Career high number ${it.rank}" + it.month?.let { month -> ", $month" }.orEmpty(),
+                tint = if (numberOne) Gold else accent,
+                emblem = if (numberOne) Brush.linearGradient(listOf(GoldLight, GoldDeep)) else SolidColor(accent),
+                modifier = modifier,
+            ) {
+                Text(
+                    "#${it.rank}",
+                    // Sized to the emblem, so long ranks shrink rather than spill out.
+                    fontSize = with(LocalDensity.current) {
+                        (if (it.rank < 100) 17.dp else if (it.rank < 1000) 13.dp else 10.dp).toSp()
+                    },
+                    fontWeight = FontWeight.Black,
+                    color = if (numberOne) OnGold else Color.White,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+    val playsCard: (@Composable (Modifier) -> Unit)? = plays?.let {
+        { modifier ->
+            HighlightCard(
+                title = it.hand,
+                detail = it.backhand,
+                description = listOfNotNull(it.hand, it.backhand).joinToString(", "),
+                tint = accent,
+                emblem = SolidColor(accent),
+                modifier = modifier,
+            ) {
+                Icon(Icons.Default.SportsTennis, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+            }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < 320.dp || LocalDensity.current.fontScale > 1.3f) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                rankCard?.invoke(Modifier.fillMaxWidth())
+                playsCard?.invoke(Modifier.fillMaxWidth())
+            }
+        } else {
+            // The hand card has the longer text, so it takes whatever the rank card leaves.
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                rankCard?.invoke(Modifier.fillMaxHeight())
+                playsCard?.invoke(Modifier.weight(1f).fillMaxHeight())
+            }
         }
     }
 }
 
-/** The points total, large, with the best surface in a tinted card beside it. */
+private val Gold = Color(0xFFEAB308)
+private val GoldLight = Color(0xFFFDE047)
+private val GoldDeep = Color(0xFFD97706)
+private val OnGold = Color(0xFF422006)
+
+/** A round [emblem] beside a title and detail, on a card that fades out from the [tint]. */
 @Composable
-private fun PointsRow(stat: PlayerStat) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                stat.points.toString(),
-                style = MaterialTheme.typography.displayMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                "Points",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+private fun HighlightCard(
+    title: String,
+    detail: String?,
+    description: String,
+    tint: Color,
+    emblem: Brush,
+    modifier: Modifier = Modifier,
+    emblemContent: @Composable () -> Unit,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier
+            .clip(shape)
+            .background(Brush.horizontalGradient(listOf(tint.copy(alpha = 0.28f), tint.copy(alpha = 0.06f))))
+            .border(1.dp, tint.copy(alpha = 0.4f), shape)
+            .padding(start = 10.dp, end = 14.dp, top = 10.dp, bottom = 10.dp)
+            .clearAndSetSemantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(emblem), contentAlignment = Alignment.Center) {
+            emblemContent()
         }
-        stat.bestSurface?.let { surface ->
-            val accent = MaterialTheme.colorScheme.primary
-            Column(
-                Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(accent.copy(alpha = 0.12f))
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalAlignment = Alignment.End,
-            ) {
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            if (detail != null) {
                 Text(
-                    surface.label,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = accent,
-                )
-                Text(
-                    "Best surface",
+                    detail,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * The latest world ranking, large, with the places moved since the snapshot before, and the ranking
+ * points beside it. The feed lists only the top players, so others show as outside that list.
+ */
+@Composable
+private fun CurrentRanking(standing: RankingHistory.Standing) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+        Column(Modifier.weight(1f)) {
+            if (standing.rank != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "#${standing.rank}",
+                        style = MaterialTheme.typography.displayMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    MovementLabel(RankingMovement.between(standing.previousRank, standing.rank))
+                }
+            } else {
+                Text(
+                    "Outside top ${standing.depth}",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Text("Current ranking", style = MaterialTheme.typography.bodyMedium, color = muted)
+        }
+        standing.points?.let {
+            Column(horizontalAlignment = Alignment.End) {
+                Text("$it", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Ranking points", style = MaterialTheme.typography.bodyMedium, color = muted)
             }
         }
     }
@@ -301,7 +400,7 @@ private const val MAX_FINAL_SEGMENTS = 12
 
 /**
  * The finals record: win rate, a bar with a segment per final (filled for a title, outlined for a
- * runner-up), and a legend with the counts.
+ * runner-up), a legend with the counts, then the points those finals earned and the best surface.
  */
 @Composable
 private fun FinalsCard(stat: PlayerStat) {
@@ -369,6 +468,24 @@ private fun FinalsCard(stat: PlayerStat) {
             Spacer(Modifier.width(20.dp))
             LegendCount(stat.total, if (stat.total == 1) "Final" else "Finals", leadingGap = false)
         }
+        Spacer(Modifier.height(14.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            LabelledValue("${stat.points}", "Points from finals", Modifier.weight(1f))
+            stat.bestSurface?.let {
+                LabelledValue(it.label, "Best surface", Modifier.weight(1f), MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
+/** A bold value over its label. */
+@Composable
+private fun LabelledValue(value: String, label: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
+    Column(modifier) {
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -427,9 +544,9 @@ private fun FactCell(fact: PlayerDetails.Fact, modifier: Modifier = Modifier) {
     }
 }
 
-/** One season in the all-years view: year, the player's rank in that season's stats, the record. */
+/** One season in the all-years view: the year and that season's finals record. */
 @Composable
-private fun SeasonRow(year: Int, stat: PlayerStat, tour: Tour, onClick: () -> Unit) {
+private fun SeasonRow(year: Int, stat: PlayerStat, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -445,12 +562,6 @@ private fun SeasonRow(year: Int, stat: PlayerStat, tour: Tour, onClick: () -> Un
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
-        )
-        Text(
-            "#${stat.rank}",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = TennisTokens.tourAccent(tour),
         )
         Icon(
             Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -518,15 +629,19 @@ private fun plural(n: Int, word: String) = "$n $word" + if (n == 1) "" else "s"
 /**
  * One event in the titles / runner-up lists, covering every season the player reached that final
  * ([finals], newest first): the event name, its years in the all-years view, and a level tag.
+ * Tapping it opens that edition; with several, a menu asks which year first.
  */
 @Composable
-private fun FinalRow(finals: List<Tournament>, won: Boolean, showYear: Boolean) {
+private fun FinalRow(finals: List<Tournament>, won: Boolean, showYear: Boolean, onOpen: (Tournament) -> Unit) {
     val t = finals.first()
     val years = yearRanges(finals.mapNotNull { it.season })
+    var choosing by remember { mutableStateOf(false) }
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 3.dp),
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClickLabel = "View tournament") { if (finals.size == 1) onOpen(t) else choosing = true }
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -542,6 +657,25 @@ private fun FinalRow(finals: List<Tournament>, won: Boolean, showYear: Boolean) 
         )
         Spacer(Modifier.width(8.dp))
         Tag(levelTag(t.level), tierAccent(t.level))
+        Box {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+            DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
+                finals.forEach { edition ->
+                    DropdownMenuItem(
+                        text = { Text(edition.season?.toString() ?: edition.name) },
+                        onClick = {
+                            choosing = false
+                            onOpen(edition)
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 

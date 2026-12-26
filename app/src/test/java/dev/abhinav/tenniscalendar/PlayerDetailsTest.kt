@@ -30,10 +30,8 @@ class PlayerDetailsTest {
     @Test
     fun `highlights and facts in display order`() {
         val details = PlayerDetails.of(sinner, today)!!
-        assertEquals(
-            listOf("Career high No. 1 (Jun 2024)", "Right-handed, two-handed backhand"),
-            details.highlights,
-        )
+        assertEquals(PlayerDetails.CareerHigh(1, "Jun 2024"), details.careerHigh)
+        assertEquals(PlayerDetails.Plays("Right-handed", "Two-handed backhand"), details.plays)
         assertEquals(
             listOf(
                 "Age" to "25",
@@ -62,8 +60,9 @@ class PlayerDetailsTest {
 
     @Test
     fun `career high without a date, plays without a backhand`() {
-        assertEquals("No. 4", PlayerDetails.careerHigh(4, null))
-        assertEquals("Left-handed", PlayerDetails.plays("left", null))
+        assertEquals(PlayerDetails.CareerHigh(4, null), PlayerDetails.careerHigh(4, null))
+        assertNull(PlayerDetails.careerHigh(null, "2024-06-10"))
+        assertEquals(PlayerDetails.Plays("Left-handed", null), PlayerDetails.plays("left", null))
         assertNull(PlayerDetails.plays(null, "two-handed"))
     }
 
@@ -72,7 +71,8 @@ class PlayerDetailsTest {
         val details = PlayerDetails.of(PlayerProfile(dob = "2010-02-02", careerTitles = 0), today)!!
         assertEquals(listOf("Age", "Career titles"), details.facts.map { it.label })
         assertEquals("0", details.facts.last().value)
-        assertEquals(emptyList<String>(), details.highlights)
+        assertNull(details.careerHigh)
+        assertNull(details.plays)
     }
 
     @Test

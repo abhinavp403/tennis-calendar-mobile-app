@@ -15,11 +15,17 @@ object PlayerDetails {
 
     data class Fact(val label: String, val value: String)
 
+    /** Best ranking ever; [month] ("Jun 2024") is null without a usable date. */
+    data class CareerHigh(val rank: Int, val month: String?)
+
+    /** Playing hand ("Right-handed") and, when known, the backhand ("Two-handed backhand"). */
+    data class Plays(val hand: String, val backhand: String?)
+
     /**
-     * [highlights] are one-line pills under the name ("Career high No. 1 (Jun 2024)", the playing
-     * hand); [facts] fill the details grid, in display order.
+     * [careerHigh] and [plays] are the highlight cards under the name; [facts] fill the details
+     * grid, in display order.
      */
-    data class Details(val highlights: List<String>, val facts: List<Fact>)
+    data class Details(val careerHigh: CareerHigh?, val plays: Plays?, val facts: List<Fact>)
 
     private val MONTH_YEAR = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
 
@@ -29,10 +35,8 @@ object PlayerDetails {
      */
     fun of(profile: PlayerProfile?, today: LocalDate): Details? {
         if (profile == null || profile.missing) return null
-        val highlights = listOfNotNull(
-            profile.careerHigh?.let { "Career high ${careerHigh(it, profile.careerHighDate)}" },
-            plays(profile.plays, profile.backhand),
-        )
+        val careerHigh = careerHigh(profile.careerHigh, profile.careerHighDate)
+        val plays = plays(profile.plays, profile.backhand)
         val facts = listOfNotNull(
             age(profile.dob, today)?.let { Fact("Age", "$it") },
             profile.heightCm?.takeIf { it > 0 }?.let { Fact("Height", height(it)) },
@@ -41,7 +45,7 @@ object PlayerDetails {
             profile.birthplace?.takeIf { it.isNotBlank() }?.let { Fact("Born in", it) },
             profile.coach?.takeIf { it.isNotBlank() }?.let { Fact("Coach", it) },
         )
-        return if (highlights.isEmpty() && facts.isEmpty()) null else Details(highlights, facts)
+        return if (careerHigh == null && plays == null && facts.isEmpty()) null else Details(careerHigh, plays, facts)
     }
 
     /** Whole years from [dob] to [today]; one less if this year's birthday is still to come. */
@@ -57,19 +61,18 @@ object PlayerDetails {
         return "$cm cm (${totalInches / 12}′${totalInches % 12}″)"
     }
 
-    /** "No. 1 (Jun 2024)", or just "No. 1" without a usable date. */
-    fun careerHigh(rank: Int, date: String?): String {
-        val month = date?.let { runCatching { LocalDate.parse(it).format(MONTH_YEAR) }.getOrNull() }
-        return if (month != null) "No. $rank ($month)" else "No. $rank"
+    fun careerHigh(rank: Int?, date: String?): CareerHigh? {
+        if (rank == null) return null
+        return CareerHigh(rank, date?.let { runCatching { LocalDate.parse(it).format(MONTH_YEAR) }.getOrNull() })
     }
 
-    /** "Right-handed, two-handed backhand"; the backhand part only when known. */
-    fun plays(hand: String?, backhand: String?): String? {
+    /** Null without a known hand, whatever the backhand. */
+    fun plays(hand: String?, backhand: String?): Plays? {
         val handed = when (hand?.lowercase()) {
             "right" -> "Right-handed"
             "left" -> "Left-handed"
             else -> null
         } ?: return null
-        return if (backhand.isNullOrBlank()) handed else "$handed, $backhand backhand"
+        return Plays(handed, backhand?.takeIf { it.isNotBlank() }?.let { "$it backhand".replaceFirstChar(Char::uppercase) })
     }
 }

@@ -299,13 +299,7 @@ class CalendarViewModel(
             .sortedBy { it.rank }
             .take(20)
             .map { player ->
-                val prev = prevRanks[player.name]
-                val movement = when {
-                    previous == null || prev == null -> RankingMovement.New
-                    prev == player.rank -> RankingMovement.Same
-                    prev > player.rank -> RankingMovement.Up(prev - player.rank)
-                    else -> RankingMovement.Down(player.rank - prev)
-                }
+                val movement = RankingMovement.between(prevRanks[player.name], player.rank)
                 val country = countryOf(player.name) ?: player.country
                 RankingRow(player.rank, player.name, country, player.points, movement)
             }

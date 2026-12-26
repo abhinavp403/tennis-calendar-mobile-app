@@ -36,6 +36,26 @@ object RankingHistory {
     }
 
     /**
+     * Where a player stands in the latest snapshot. [rank] and [points] are null outside its top
+     * [depth]; [previousRank] is the rank in the snapshot before, null if they weren't listed there.
+     */
+    data class Standing(val rank: Int?, val points: Int?, val previousRank: Int?, val depth: Int)
+
+    /** The latest standing of [name] (matched as in [forPlayer]), or null without any snapshot. */
+    fun standing(snapshots: Map<String, List<RankingPlayer>>, name: String): Standing? {
+        val sorted = runCatching { RankingKeys.sortedSnapshots(snapshots.keys) }.getOrNull() ?: return null
+        val latest = snapshots[sorted.lastOrNull()?.key]?.takeIf { it.isNotEmpty() } ?: return null
+        val previous = sorted.getOrNull(sorted.size - 2)?.let { snapshots[it.key] }.orEmpty()
+        val entry = NameMatch.bestMatch(latest, name) { it.name }
+        return Standing(
+            rank = entry?.rank,
+            points = entry?.points,
+            previousRank = NameMatch.bestMatch(previous, name) { it.name }?.rank,
+            depth = latest.size,
+        )
+    }
+
+    /**
      * History for [name] (abbreviated, e.g. "J. Sinner", matched accent-insensitively) across
      * [snapshots] keyed as in rankings.json. Null if the player never appears in any snapshot.
      */

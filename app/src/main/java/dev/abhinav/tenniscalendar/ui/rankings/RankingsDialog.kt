@@ -105,7 +105,7 @@ private fun RankingItem(row: RankingRow, onClick: () -> Unit) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        MovementLabel(row.movement)
+        MovementLabel(row.movement, Modifier.width(44.dp))
         Spacer(Modifier.width(12.dp))
         Text(
             row.points.toString(),
@@ -118,7 +118,7 @@ private fun RankingItem(row: RankingRow, onClick: () -> Unit) {
 }
 
 @Composable
-private fun MovementLabel(movement: RankingMovement) {
+fun MovementLabel(movement: RankingMovement, modifier: Modifier = Modifier) {
     val dark = isAppInDarkTheme()
     val up = if (dark) UpGreen else Color(0xFF16A34A)
     val down = if (dark) DownRed else Color(0xFFDC2626)
@@ -130,7 +130,7 @@ private fun MovementLabel(movement: RankingMovement) {
     }
     Text(
         text,
-        modifier = Modifier.width(44.dp),
+        modifier = modifier,
         textAlign = TextAlign.End,
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
