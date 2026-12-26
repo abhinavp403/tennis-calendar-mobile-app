@@ -34,9 +34,10 @@ enum class Surface(val raw: String, val label: String) {
 }
 
 /**
- * One event. [level] is the tier's points (2000, 1500, 1000, 500, 250) or [TEAM_LEVEL] for a
- * nations' team event (Davis Cup / Billie Jean King Cup), whose finalists are countries: [winner]
- * and [runnerUp] are country names and [winnerCode] / [runnerUpCode] their IOC codes.
+ * One event. [level] is the tier's points (2000, 1500, 1000, 500, 250), [EXHIBITION_LEVEL] for an
+ * exhibition (Six Kings Slam), or [TEAM_LEVEL] for a nations' team event (Davis Cup / Billie Jean
+ * King Cup), whose finalists are countries: [winner] and [runnerUp] are country names and
+ * [winnerCode] / [runnerUpCode] their IOC codes.
  */
 @Serializable
 data class Tournament(
@@ -62,6 +63,9 @@ data class Tournament(
     /** A nations' team event: its finalists are countries, not players. */
     val isTeamEvent: Boolean get() = level == TEAM_LEVEL
 
+    /** An exhibition: played by tour players, but not an official title and worth no points. */
+    val isExhibition: Boolean get() = level == EXHIBITION_LEVEL
+
     val surfaceEnum: Surface? get() = Surface.fromRaw(surface)
 
     /** The season (year) the event belongs to, taken from its end date; null if unparseable. */
@@ -70,13 +74,17 @@ data class Tournament(
     companion object {
         /** [level] of a team event (`"level": "team"` in the feed); sorts below every tier. */
         const val TEAM_LEVEL = 0
+
+        /** [level] of an exhibition (`"level": "exhibition"` in the feed); sorts last. */
+        const val EXHIBITION_LEVEL = -1
     }
 }
 
 /**
- * Reads `level` as a number, or the string `"team"` as [Tournament.TEAM_LEVEL]. Any other value
- * (e.g. a tier added to the feed later) also reads as a team-level 0 rather than failing the
- * whole tournaments.json parse. Writes team events back as `"team"`, matching the feed.
+ * Reads `level` as a number, or the strings `"team"` and `"exhibition"` as [Tournament.TEAM_LEVEL]
+ * and [Tournament.EXHIBITION_LEVEL]. Any other value (e.g. a tier added to the feed later) also
+ * reads as a team-level 0 rather than failing the whole tournaments.json parse. Writes both back
+ * as strings, matching the feed.
  */
 internal object LevelSerializer : KSerializer<Int> {
     override val descriptor = PrimitiveSerialDescriptor("TournamentLevel", PrimitiveKind.STRING)
@@ -84,13 +92,16 @@ internal object LevelSerializer : KSerializer<Int> {
     override fun deserialize(decoder: Decoder): Int {
         if (decoder !is JsonDecoder) return decoder.decodeInt()
         val value = decoder.decodeJsonElement().jsonPrimitive
-        return value.intOrNull ?: value.content.trim().toIntOrNull() ?: Tournament.TEAM_LEVEL
+        val text = value.content.trim()
+        return value.intOrNull ?: text.toIntOrNull()
+            ?: if (text.equals("exhibition", ignoreCase = true)) Tournament.EXHIBITION_LEVEL else Tournament.TEAM_LEVEL
     }
 
     override fun serialize(encoder: Encoder, value: Int) {
         when {
             encoder !is JsonEncoder -> encoder.encodeInt(value)
             value == Tournament.TEAM_LEVEL -> encoder.encodeJsonElement(JsonPrimitive("team"))
+            value == Tournament.EXHIBITION_LEVEL -> encoder.encodeJsonElement(JsonPrimitive("exhibition"))
             else -> encoder.encodeJsonElement(JsonPrimitive(value))
         }
     }

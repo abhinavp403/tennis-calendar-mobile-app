@@ -60,9 +60,23 @@ class TeamEventTest {
 
     @Test
     fun `an unknown level string reads as a team-level event instead of failing the feed`() {
-        val odd = feed.replace("\"level\": 250", "\"level\": \"exhibition\"")
+        val odd = feed.replace("\"level\": 250", "\"level\": \"mystery\"")
         val atp = json.decodeFromString(TournamentsResponse.serializer(), odd).atp
         assertEquals(Tournament.TEAM_LEVEL, atp[0].level)
+    }
+
+    @Test
+    fun `an exhibition has its own level, survives the cache and stays out of the leaderboard`() {
+        val odd = feed.replace("\"level\": 250", "\"level\": \"exhibition\"")
+        val parsed = json.decodeFromString(TournamentsResponse.serializer(), odd)
+        assertTrue(parsed.atp[0].isExhibition)
+        assertFalse(parsed.atp[0].isTeamEvent)
+
+        val encoded = json.encodeToString(TournamentsResponse.serializer(), parsed)
+        assertTrue(encoded.contains("\"level\":\"exhibition\""))
+        assertEquals(parsed, json.decodeFromString(TournamentsResponse.serializer(), encoded))
+
+        assertTrue(PlayerStats.leaderboard(parsed.atp, YearMonth.of(2026, 11)).isEmpty())
     }
 
     @Test

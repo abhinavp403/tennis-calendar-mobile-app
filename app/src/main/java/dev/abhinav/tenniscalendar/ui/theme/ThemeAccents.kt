@@ -6,6 +6,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import dev.abhinav.tenniscalendar.model.Surface
+import dev.abhinav.tenniscalendar.model.Tournament
 
 /**
  * Whether the theme actually on screen is dark. Read from the color scheme rather than
@@ -24,3 +25,22 @@ fun tierAccent(level: Int): Color = TennisTokens.tierColor(level, isAppInDarkThe
 @Composable
 @ReadOnlyComposable
 fun surfaceAccent(surface: Surface): Color = TennisTokens.surfaceColor(surface, isAppInDarkTheme())
+
+/** Colors of a tier-tinted chip or badge. */
+data class TierChipColors(val fill: Color, val border: Color, val text: Color)
+
+/**
+ * Chip colors for a tier: its accent as text over a [fillAlpha] tint, with a [borderAlpha] border
+ * (none by default). Exhibitions instead use the web app's own scheme: deep red fill, red border.
+ */
+@Composable
+@ReadOnlyComposable
+fun tierChipColors(level: Int, fillAlpha: Float, borderAlpha: Float = 0f): TierChipColors {
+    val accent = tierAccent(level)
+    return when {
+        level != Tournament.EXHIBITION_LEVEL ->
+            TierChipColors(accent.copy(alpha = fillAlpha), accent.copy(alpha = borderAlpha), accent)
+        isAppInDarkTheme() -> TierChipColors(Color(0xFF450D1A), accent, Color(0xFFF6CFD3))
+        else -> TierChipColors(Color(0xFFFDE7EA), accent, Color(0xFF9F1239))
+    }
+}

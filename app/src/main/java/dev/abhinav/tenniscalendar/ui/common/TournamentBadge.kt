@@ -19,7 +19,7 @@ import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import dev.abhinav.tenniscalendar.model.Tournament
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
-import dev.abhinav.tenniscalendar.ui.theme.tierAccent
+import dev.abhinav.tenniscalendar.ui.theme.tierChipColors
 
 /**
  * Renders a tournament logo from `assets/logos/<file>` via Coil, falling back to the tier-colored
@@ -43,18 +43,18 @@ fun TournamentBadge(tournament: Tournament, size: Int, modifier: Modifier = Modi
 
 @Composable
 fun FallbackBadge(tournament: Tournament, size: Int, modifier: Modifier = Modifier) {
-    val color = tierAccent(tournament.level)
+    val colors = tierChipColors(tournament.level, fillAlpha = 0.18f, borderAlpha = 0.7f)
     Box(
         modifier = modifier
             .size(size.dp)
             .clip(RoundedCornerShape((size * 0.22f).dp))
-            .background(color.copy(alpha = 0.18f))
-            .border((size * 0.03f).coerceAtLeast(1f).dp, color.copy(alpha = 0.7f), RoundedCornerShape((size * 0.22f).dp)),
+            .background(colors.fill)
+            .border((size * 0.03f).coerceAtLeast(1f).dp, colors.border, RoundedCornerShape((size * 0.22f).dp)),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = TennisTokens.abbreviation(tournament.name),
-            color = color,
+            color = colors.text,
             fontWeight = FontWeight.Bold,
             fontSize = (size * 0.34f).sp,
             textAlign = TextAlign.Center,

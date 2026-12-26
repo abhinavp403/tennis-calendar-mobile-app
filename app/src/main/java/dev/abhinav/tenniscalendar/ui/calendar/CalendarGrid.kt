@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.abhinav.tenniscalendar.model.Tournament
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
-import dev.abhinav.tenniscalendar.ui.theme.tierAccent
+import dev.abhinav.tenniscalendar.ui.theme.tierChipColors
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -177,11 +177,12 @@ private fun DayCell(
 
 @Composable
 private fun MiniTournamentChip(tournament: Tournament, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val color = tierAccent(tournament.level)
+    val colors = tierChipColors(tournament.level, fillAlpha = 0.25f)
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
-            .background(color.copy(alpha = 0.25f))
+            .background(colors.fill)
+            .border(1.dp, colors.border, RoundedCornerShape(4.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 3.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center,
@@ -191,7 +192,7 @@ private fun MiniTournamentChip(tournament: Tournament, modifier: Modifier = Modi
             style = MaterialTheme.typography.labelSmall,
             fontSize = 12.sp,
             lineHeight = 14.sp,
-            color = color,
+            color = colors.text,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

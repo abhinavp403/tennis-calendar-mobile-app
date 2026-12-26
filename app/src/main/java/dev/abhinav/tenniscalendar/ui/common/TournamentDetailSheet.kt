@@ -1,6 +1,7 @@
 package dev.abhinav.tenniscalendar.ui.common
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import dev.abhinav.tenniscalendar.model.Tour
 import dev.abhinav.tenniscalendar.model.Tournament
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
-import dev.abhinav.tenniscalendar.ui.theme.tierAccent
+import dev.abhinav.tenniscalendar.ui.theme.tierChipColors
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -96,15 +97,16 @@ fun TournamentDetailSheet(tournament: Tournament, tour: Tour, onDismiss: () -> U
 
 @Composable
 private fun TierChip(level: Int, tour: Tour) {
-    val color = tierAccent(level)
+    val colors = tierChipColors(level, fillAlpha = 0.15f)
     Text(
         text = TennisTokens.levelLabel(level, tour),
-        color = color,
+        color = colors.text,
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(color.copy(alpha = 0.15f))
+            .background(colors.fill)
+            .border(1.dp, colors.border, RoundedCornerShape(8.dp))
             .padding(horizontal = 10.dp, vertical = 5.dp),
     )
 }

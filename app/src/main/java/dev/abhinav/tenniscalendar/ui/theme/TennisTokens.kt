@@ -23,6 +23,8 @@ object TennisTokens {
     private val TwoFiftyLight = Color(0xFF4B5563)
     private val TeamDark = Color(0xFF2DD4BF)      // team events — teal
     private val TeamLight = Color(0xFF0F766E)
+    private val ExhibitionDark = Color(0xFFE14F62) // exhibitions — red, as on the web
+    private val ExhibitionLight = Color(0xFFBE123C)
 
     // Tour accents.
     val AtpAccent = Color(0xFF0066CC)
@@ -33,6 +35,7 @@ object TennisTokens {
         1000 -> if (dark) MastersDark else MastersLight
         500 -> if (dark) FiveDark else FiveLight
         Tournament.TEAM_LEVEL -> if (dark) TeamDark else TeamLight
+        Tournament.EXHIBITION_LEVEL -> if (dark) ExhibitionDark else ExhibitionLight
         else -> if (dark) TwoFiftyDark else TwoFiftyLight
     }
 
@@ -56,6 +59,7 @@ object TennisTokens {
         500 -> "${tour.label} 500"
         250 -> "${tour.label} 250"
         Tournament.TEAM_LEVEL -> "Team event"
+        Tournament.EXHIBITION_LEVEL -> "Exhibition"
         else -> "$level"
     }
 
