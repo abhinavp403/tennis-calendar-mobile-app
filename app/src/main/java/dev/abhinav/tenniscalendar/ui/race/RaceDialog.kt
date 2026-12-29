@@ -116,7 +116,9 @@ fun RaceDialog(
 
                 if (players.isEmpty()) {
                     Text(
-                        "Race standings aren't available yet.",
+                        // A new season has no players until its first standings are published.
+                        race?.season?.let { "No $it standings yet. They'll appear once the season is under way." }
+                            ?: "Race standings aren't available yet.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 24.dp),
@@ -144,7 +146,7 @@ fun RaceDialog(
                     }
                     Text(
                         "Top 8 qualify. GAP shows each player's cushion over #9, or the points still " +
-                            "needed to reach #8. Exception: a ${race?.seasonYear()} Grand Slam champion " +
+                            "needed to reach #8. Exception: a ${race?.season?.let { "$it " }.orEmpty()}Grand Slam champion " +
                             "ranked 8–20 takes the 8th spot.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

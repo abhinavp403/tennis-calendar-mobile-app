@@ -21,7 +21,6 @@ class NotificationPrefs(private val context: Context) {
     private val seenKey = stringSetPreferencesKey("seen_completed_ids")
     private val initializedKey = booleanPreferencesKey("initialized")
     private val raceSeenKey = stringSetPreferencesKey("race_seen_qualified")
-    private val raceInitializedKey = booleanPreferencesKey("race_initialized")
     private fun rankingKey(tour: Tour) = stringPreferencesKey("ranking_last_snapshot_${tour.key}")
 
     suspend fun isInitialized(): Boolean =
@@ -53,24 +52,11 @@ class NotificationPrefs(private val context: Context) {
         context.notificationDataStore.edit { it[rankingKey(tour)] = key }
     }
 
-    // Race qualification mirrors the tournament seen-set: seed on first run, then notify new ids.
-    suspend fun isRaceInitialized(): Boolean =
-        context.notificationDataStore.data.first()[raceInitializedKey] ?: false
-
+    /** Race qualifiers already accounted for; see RaceAlertLogic for what the ids mean. */
     suspend fun raceSeenIds(): Set<String> =
         context.notificationDataStore.data.first()[raceSeenKey] ?: emptySet()
 
-    suspend fun seedRace(ids: Collection<String>) {
-        context.notificationDataStore.edit {
-            it[raceSeenKey] = ids.toSet()
-            it[raceInitializedKey] = true
-        }
-    }
-
-    suspend fun markRaceSeen(ids: Collection<String>) {
-        if (ids.isEmpty()) return
-        context.notificationDataStore.edit {
-            it[raceSeenKey] = (it[raceSeenKey] ?: emptySet()) + ids
-        }
+    suspend fun setRaceSeen(ids: Set<String>) {
+        context.notificationDataStore.edit { it[raceSeenKey] = ids }
     }
 }

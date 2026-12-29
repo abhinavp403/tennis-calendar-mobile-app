@@ -6,7 +6,6 @@ import dev.abhinav.tenniscalendar.model.RacePlayer
 import dev.abhinav.tenniscalendar.model.RaceResponse
 import dev.abhinav.tenniscalendar.model.RankingPlayer
 import dev.abhinav.tenniscalendar.model.Tour
-import java.time.LocalDate
 
 /**
  * Pure decision logic for ranking-change alerts. A new snapshot is compared with the one we last
@@ -71,20 +70,42 @@ object RankingAlertLogic {
 }
 
 /**
- * Race to the Finals qualification alerts. Each qualified player gets a stable id scoped to tour
- * and season, so the seen-set logic of [TournamentSyncLogic] applies and next season starts fresh.
+ * Race to the Finals qualification alerts: one per player, tour and season. What's been accounted
+ * for is a set of ids, "tour:season:player", plus a bare "tour:season:" marking a season as followed.
  */
 object RaceAlertLogic {
 
-    data class Qualifier(val id: String, val tour: Tour, val player: RacePlayer)
+    data class Outcome(
+        /** Newly qualified players to notify about, by tour and rank. */
+        val toNotify: Map<Tour, List<RacePlayer>>,
+        /** The ids to remember in place of the old ones. */
+        val seen: Set<String>,
+    )
 
-    /** [today] supplies the season when the feed doesn't say, so ids never lose their year. */
-    fun qualifiers(race: RaceResponse, today: LocalDate = LocalDate.now()): List<Qualifier> = Tour.entries.flatMap { tour ->
-        val raceTour = race.forTour(tour) ?: return@flatMap emptyList()
-        val season = raceTour.seasonYear(today)
-        raceTour.players
-            .filter { it.qualified && it.name.isNotBlank() }
-            .map { Qualifier("${tour.key}:$season:${NameMatch.fold(it.name)}", tour, it) }
+    /**
+     * The first look at a tour's season (a fresh install, or the feed moving to a new year) only
+     * records who has already qualified; later ones notify. A tour whose season is unknown is skipped.
+     */
+    fun decide(race: RaceResponse, seen: Set<String>): Outcome {
+        val toNotify = mutableMapOf<Tour, List<RacePlayer>>()
+        var remembered = seen
+        Tour.entries.forEach { tour ->
+            val raceTour = race.forTour(tour) ?: return@forEach
+            val prefix = "${tour.key}:${raceTour.season ?: return@forEach}:"
+            val qualified = raceTour.players
+                .filter { it.qualified && it.name.isNotBlank() }
+                .associateBy { prefix + NameMatch.fold(it.name) }
+
+            val seenThisSeason = seen.filter { it.startsWith(prefix) }.toSet()
+            if (seenThisSeason.isNotEmpty()) {
+                val new = qualified.filterKeys { it !in seenThisSeason }.values.sortedBy { it.rank }
+                if (new.isNotEmpty()) toNotify[tour] = new
+            }
+            // Other seasons are dropped: this tour's memory starts over with each one.
+            remembered = remembered.filterNot { it.startsWith("${tour.key}:") }.toSet() +
+                seenThisSeason + qualified.keys + prefix
+        }
+        return Outcome(toNotify, remembered)
     }
 
     /** Qualified players per tour in the current feed (for "n of 8 spots" copy). */

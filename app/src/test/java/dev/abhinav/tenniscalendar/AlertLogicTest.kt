@@ -11,7 +11,6 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.LocalDate
 
 class AlertLogicTest {
 
@@ -98,46 +97,70 @@ class AlertLogicTest {
 
     // --- Race ---
 
+    private fun race(season: Int?, vararg qualified: String, asOf: String? = null) = RaceResponse(
+        atp = RaceTour(
+            asOf = asOf,
+            season = season,
+            players = qualified.mapIndexed { i, n -> RacePlayer(rank = i + 1, name = n, qualified = true) } +
+                RacePlayer(rank = 20, name = "T. Paul"),
+        ),
+    )
+
+    private fun RaceAlertLogic.Outcome.names(tour: Tour = Tour.ATP) = toNotify[tour].orEmpty().map { it.name }
+
     @Test
-    fun `last season's standings don't become new qualifiers after New Year`() {
-        // Shaped like the live Gist: a season, but no asOf.
-        val raw = """{"atp": {"season": 2026, "asOf": null, "players": [{"rank": 1, "name": "J. Sinner", "qualified": true}]}}"""
-        val race = Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true }
-            .decodeFromString(RaceResponse.serializer(), raw)
-        val december = RaceAlertLogic.qualifiers(race, today = LocalDate.of(2026, 12, 31)).map { it.id }
-        val january = RaceAlertLogic.qualifiers(race, today = LocalDate.of(2027, 1, 1)).map { it.id }
-        assertEquals(listOf("atp:2026:j. sinner"), december)
-        assertEquals(december, january)
-        assertEquals(2025, RaceTour(asOf = "2025-10-05").seasonYear(LocalDate.of(2027, 1, 1)))
+    fun `first look records qualifiers silently, then only new ones notify`() {
+        val first = RaceAlertLogic.decide(race(2026, "J. Sinner"), seen = emptySet())
+        assertEquals(emptyList<String>(), first.names())
+
+        val second = RaceAlertLogic.decide(race(2026, "J. Sinner", "C. Alcaraz"), first.seen)
+        assertEquals(listOf("C. Alcaraz"), second.names())
+        assertEquals(emptyList<String>(), RaceAlertLogic.decide(race(2026, "J. Sinner", "C. Alcaraz"), second.seen).names())
     }
 
     @Test
-    fun `missing asOf falls back to the current year for the season`() {
-        val race = RaceResponse(
-            atp = RaceTour(asOf = null, players = listOf(RacePlayer(rank = 1, name = "J. Sinner", qualified = true))),
-        )
-        assertEquals(
-            listOf("atp:2027:j. sinner"),
-            RaceAlertLogic.qualifiers(race, today = LocalDate.of(2027, 10, 1)).map { it.id },
-        )
+    fun `first qualifier of a season that began empty notifies`() {
+        // The switch as the script writes it: the new season and no players, in one go.
+        val raw = """{"atp": {"season": 2027, "asOf": "2027-01-01", "players": []}}"""
+        val empty = Json { ignoreUnknownKeys = true }.decodeFromString(RaceResponse.serializer(), raw)
+        val switched = RaceAlertLogic.decide(empty, seen = setOf("atp:2026:j. sinner"))
+        assertEquals(emptyList<String>(), switched.names())
+        assertEquals(setOf("atp:2027:"), switched.seen)
+
+        assertEquals(listOf("J. Sinner"), RaceAlertLogic.decide(race(2027, "J. Sinner"), switched.seen).names())
     }
 
     @Test
-    fun `qualifier ids are scoped to tour and season`() {
-        val race = RaceResponse(
-            atp = RaceTour(
-                asOf = "2026-10-05",
-                players = listOf(
-                    RacePlayer(rank = 1, name = "J. Sinner", qualified = true),
-                    RacePlayer(rank = 2, name = "C. Alcaraz", qualified = false),
-                ),
-            ),
-            wta = RaceTour(asOf = "2026-10-05", players = listOf(RacePlayer(rank = 1, name = "A. Sabalenka", qualified = true))),
+    fun `season change with players already qualified sends no alerts`() {
+        val seen = RaceAlertLogic.decide(race(2026, "J. Sinner"), seen = emptySet()).seen
+        val next = RaceAlertLogic.decide(race(2027, "J. Sinner", "C. Alcaraz"), seen)
+        assertEquals(emptyList<String>(), next.names())
+        assertEquals(setOf("atp:2027:", "atp:2027:j. sinner", "atp:2027:c. alcaraz"), next.seen)
+    }
+
+    @Test
+    fun `ids saved by earlier versions carry over without repeats`() {
+        val outcome = RaceAlertLogic.decide(race(2026, "J. Sinner", "C. Alcaraz"), seen = setOf("atp:2026:j. sinner"))
+        assertEquals(listOf("C. Alcaraz"), outcome.names())
+    }
+
+    @Test
+    fun `missing season is never guessed from asOf and changes nothing`() {
+        val seen = setOf("atp:2026:", "wta:2026:a. sabalenka")
+        val outcome = RaceAlertLogic.decide(race(null, "J. Sinner", asOf = "2026-10-05"), seen)
+        assertEquals(emptyList<String>(), outcome.names())
+        assertEquals(seen, outcome.seen)
+    }
+
+    @Test
+    fun `tours are tracked separately`() {
+        val both = RaceResponse(
+            atp = race(2027).atp,
+            wta = RaceTour(season = 2026, players = listOf(RacePlayer(rank = 1, name = "A. Sabalenka", qualified = true))),
         )
-        assertEquals(
-            listOf("atp:2026:j. sinner", "wta:2026:a. sabalenka"),
-            RaceAlertLogic.qualifiers(race).map { it.id },
-        )
-        assertEquals(1, RaceAlertLogic.qualifiedCount(race, Tour.ATP))
+        val outcome = RaceAlertLogic.decide(both, seen = setOf("atp:2026:j. sinner", "wta:2026:"))
+        assertEquals(listOf("A. Sabalenka"), outcome.names(Tour.WTA))
+        assertEquals(setOf("atp:2027:", "wta:2026:", "wta:2026:a. sabalenka"), outcome.seen)
+        assertEquals(1, RaceAlertLogic.qualifiedCount(both, Tour.WTA))
     }
 }

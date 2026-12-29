@@ -78,27 +78,12 @@ class TournamentSyncWorker(
     /** Newly qualified Finals players, grouped into one notification per tour. */
     private suspend fun checkRace(data: TennisData, notify: Boolean) {
         val race = data.race ?: return // optional feed missing: leave state untouched
-        val qualifiers = RaceAlertLogic.qualifiers(race)
-        val outcome = TournamentSyncLogic.decide(
-            completedIds = qualifiers.map { it.id },
-            seen = prefs.raceSeenIds(),
-            initialized = prefs.isRaceInitialized(),
-        )
-        if (outcome.seedOnly) {
-            prefs.seedRace(qualifiers.map { it.id })
-            return
-        }
+        val outcome = RaceAlertLogic.decide(race, prefs.raceSeenIds())
         if (notify) {
-            qualifiers.filter { it.id in outcome.toNotify }
-                .groupBy { it.tour }
-                .forEach { (tour, newOnes) ->
-                    notifier.notifyRaceQualified(
-                        tour,
-                        newOnes.map { it.player }.sortedBy { it.rank },
-                        RaceAlertLogic.qualifiedCount(race, tour),
-                    )
-                }
+            outcome.toNotify.forEach { (tour, players) ->
+                notifier.notifyRaceQualified(tour, players, RaceAlertLogic.qualifiedCount(race, tour))
+            }
         }
-        prefs.markRaceSeen(outcome.toNotify)
+        prefs.setRaceSeen(outcome.seen)
     }
 }

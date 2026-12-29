@@ -150,10 +150,11 @@ class CalendarViewModel(
     /**
      * Finals line for the Race header, e.g. "ATP Finals · Turin · Nov 15–Nov 22": the
      * season-ending Finals (level 1500) for [tour] in the season of the race standings. Null if
-     * there's no such tournament.
+     * there's no such tournament, or the standings don't say which season they are.
      */
     fun raceFinalsLine(tour: Tour): String? {
-        val year = raceTour(tour)?.seasonYear() ?: java.time.Year.now().value
+        val race = raceTour(tour)
+        val year = (if (race == null) java.time.Year.now().value else race.season) ?: return null
         val finals = data?.tournaments?.forTour(tour)?.firstOrNull { t ->
             t.level == 1500 && parseDate(t.start)?.year == year
         } ?: return null
