@@ -25,7 +25,6 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 
 class CalendarViewModel(
     private val repository: TennisRepository,
@@ -211,24 +210,15 @@ class CalendarViewModel(
         )
     }
 
-    /** The glanceable "This week" home card: what's on this week and the next Grand Slam. */
+    /** The glanceable "This week" home card: what's on this week. */
     private fun computeThisWeek(tourList: List<Tournament>): ThisWeek {
         val today = LocalDate.now()
         val week = WeekWindow.containing(today)
         val tournaments = week.tournamentsIn(tourList)
 
-        // Next Grand Slam: the earliest level-2000 event that hasn't finished (ongoing counts as 0 days).
-        val slam = tourList
-            .filter { it.level == 2000 }
-            .mapNotNull { t -> parseDate(t.start)?.let { s -> parseDate(t.end)?.let { e -> Triple(t, s, e) } } }
-            .filter { (_, _, e) -> !e.isBefore(today) }
-            .minByOrNull { it.second }
-
         return ThisWeek(
             weekLabel = week.label,
             tournaments = tournaments,
-            nextSlam = slam?.first,
-            daysToSlam = slam?.let { ChronoUnit.DAYS.between(today, it.second).coerceAtLeast(0).toInt() },
         )
     }
 

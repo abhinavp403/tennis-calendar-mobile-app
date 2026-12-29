@@ -3,6 +3,8 @@ package dev.abhinav.tenniscalendar.ui.calendar
 import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -12,7 +14,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -30,9 +31,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -86,8 +89,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -100,11 +105,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.edit
@@ -134,6 +142,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -244,11 +253,6 @@ private fun CalendarScreenContent(
                                 text = { Text("Find tournament") },
                                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                                 onClick = { menuOpen = false; overlay = Overlay.TOURNAMENT_SEARCH },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("🏁 Race to Finals") },
-                                leadingIcon = { Icon(Icons.Outlined.Flag, contentDescription = null) },
-                                onClick = { menuOpen = false; overlay = Overlay.RACE },
                             )
                             DropdownMenuItem(
                                 text = { Text("Champions wall") },
@@ -382,7 +386,7 @@ private fun CalendarContent(
         Spacer(Modifier.height(8.dp))
         TourToggle(state.tour, onSelectTour)
         Spacer(Modifier.height(10.dp))
-        ThisWeekCard(state.thisWeek, state.tour)
+        ThisWeekCard(state.thisWeek, state.tour, onTournamentClick)
         Spacer(Modifier.height(10.dp))
         MonthNav(
             month = state.month,
@@ -489,9 +493,9 @@ private fun TourToggle(tour: Tour, onSelect: (Tour) -> Unit) {
     }
 }
 
-/** Glanceable "This week" home card: what's on, and a Grand Slam countdown. */
+/** Glanceable "This week" home card: the tournaments being played. */
 @Composable
-private fun ThisWeekCard(week: ThisWeek?, tour: Tour) {
+private fun ThisWeekCard(week: ThisWeek?, tour: Tour, onTournamentClick: (Tournament) -> Unit) {
     if (week == null) return
     Column(
         Modifier
@@ -520,57 +524,78 @@ private fun ThisWeekCard(week: ThisWeek?, tour: Tour) {
                 style = MaterialTheme.typography.bodySmall,
             )
         } else {
-            WeekTournamentStrip(week.tournaments, tour)
+            WeekTournamentStrip(week.tournaments, tour, onTournamentClick)
         }
-        if (week.nextSlam != null && week.daysToSlam != null) {
-            val label = if (week.daysToSlam <= 0) "now" else "${week.daysToSlam}d"
-            Spacer(Modifier.height(8.dp))
-            Fact("NEXT SLAM", "${week.nextSlam.name} · $label", Modifier.fillMaxWidth())
-        }
-    }
-}
-
-@Composable
-private fun Fact(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = HeroMuted)
-        Text(
-            value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
 /** Muted text on the hero gradient, which is the same in both themes. */
 private val HeroMuted = Color.White.copy(alpha = 0.85f)
 
-/** One tournament fills the width; several auto-scroll as a marquee. */
-@OptIn(ExperimentalFoundationApi::class)
+/**
+ * One tournament fills the width; several scroll past in a loop when they don't fit.
+ *
+ * The loop moves the chips themselves. basicMarquee only shifts where they are drawn, leaving their
+ * touch targets behind, so taps would open the wrong tournament.
+ */
 @Composable
-private fun WeekTournamentStrip(tournaments: List<Tournament>, tour: Tour) {
+private fun WeekTournamentStrip(tournaments: List<Tournament>, tour: Tour, onClick: (Tournament) -> Unit) {
     if (tournaments.size == 1) {
-        WeekChip(tournaments[0], tour, Modifier.fillMaxWidth())
-    } else {
+        WeekChip(tournaments[0], tour, { onClick(tournaments[0]) }, Modifier.fillMaxWidth())
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().clipToBounds()) {
+        val loopWidth = (WEEK_CHIP_WIDTH + WEEK_CHIP_GAP) * tournaments.size
+        val overflows = loopWidth - WEEK_CHIP_GAP > maxWidth
+        val loopPx = with(LocalDensity.current) { loopWidth.toPx() }
+        val offset = remember(tournaments) { Animatable(0f) }
+        LaunchedEffect(offset, overflows, loopPx) {
+            offset.snapTo(0f)
+            if (!overflows) return@LaunchedEffect
+            val duration = (loopWidth.value / WEEK_STRIP_DP_PER_SECOND * 1000).toInt()
+            // Runs even with system animations off: it's the only way to see the later chips.
+            withContext(UnscaledMotion) {
+                while (true) {
+                    delay(WEEK_STRIP_PAUSE)
+                    offset.animateTo(loopPx, tween(duration, easing = LinearEasing))
+                    offset.snapTo(0f)
+                }
+            }
+        }
         Row(
-            Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier
+                .offset { IntOffset(-offset.value.roundToInt(), 0) }
+                .wrapContentWidth(Alignment.Start, unbounded = true),
+            horizontalArrangement = Arrangement.spacedBy(WEEK_CHIP_GAP),
         ) {
-            tournaments.forEach { WeekChip(it, tour, Modifier.width(190.dp)) }
+            tournaments.forEach { WeekChip(it, tour, { onClick(it) }, Modifier.width(WEEK_CHIP_WIDTH)) }
+            // A second copy follows on to close the loop; screen readers only need the first.
+            if (overflows) {
+                tournaments.forEach {
+                    WeekChip(it, tour, { onClick(it) }, Modifier.width(WEEK_CHIP_WIDTH).clearAndSetSemantics {})
+                }
+            }
         }
     }
 }
 
+private val WEEK_CHIP_WIDTH = 190.dp
+private val WEEK_CHIP_GAP = 8.dp
+private const val WEEK_STRIP_DP_PER_SECOND = 30f
+private val WEEK_STRIP_PAUSE = 1_200.milliseconds
+
+private object UnscaledMotion : MotionDurationScale {
+    override val scaleFactor = 1f
+}
+
 @Composable
-private fun WeekChip(t: Tournament, tour: Tour, modifier: Modifier = Modifier) {
+private fun WeekChip(t: Tournament, tour: Tour, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val tier = tierAccent(t.level)
     Column(
         modifier
             .clip(RoundedCornerShape(10.dp))
             .background(Color.White.copy(alpha = 0.16f))
+            .clickable(onClickLabel = "Show details", role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

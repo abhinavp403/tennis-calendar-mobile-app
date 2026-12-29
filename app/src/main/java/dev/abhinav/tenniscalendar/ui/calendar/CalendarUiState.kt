@@ -62,8 +62,6 @@ data class RankingRow(
 data class ThisWeek(
     val weekLabel: String,                       // e.g. "Sep 14 – Sep 20"
     val tournaments: List<Tournament> = emptyList(), // events overlapping this week
-    val nextSlam: Tournament? = null,            // next / ongoing Grand Slam
-    val daysToSlam: Int? = null,                 // whole days until it starts (0 if ongoing)
 )
 
 data class CalendarUiState(
