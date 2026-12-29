@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ clips the widget to its rounded corners, so the ball can run off the edge there. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:endColor="@color/widget_wta_end"
+                android:startColor="@color/widget_wta_start" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+    <item
+        android:width="120dp"
+        android:height="120dp"
+        android:drawable="@drawable/widget_ball"
+        android:end="-36dp"
+        android:gravity="top|end"
+        android:top="-44dp" />
+</layer-list>

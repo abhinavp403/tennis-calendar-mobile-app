@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Faint oversized ball, as on the app's backdrop (CourtBackdrop). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#1AFFFFFF"
+        android:pathData="M24,4 a20,20 0 1,0 0.01,0 z" />
+    <path
+        android:pathData="M11,9 C 21,17 21,31 11,39"
+        android:strokeWidth="1.2"
+        android:strokeColor="#2ED4F53C" />
+    <path
+        android:pathData="M37,9 C 27,17 27,31 37,39"
+        android:strokeWidth="1.2"
+        android:strokeColor="#2ED4F53C" />
+</vector>

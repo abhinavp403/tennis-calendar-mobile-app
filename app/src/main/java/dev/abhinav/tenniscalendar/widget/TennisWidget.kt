@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
+import androidx.glance.ImageProvider
 import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
@@ -50,6 +50,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import dev.abhinav.tenniscalendar.MainActivity
+import dev.abhinav.tenniscalendar.R
 import dev.abhinav.tenniscalendar.data.SettingsRepository
 import dev.abhinav.tenniscalendar.data.TennisRepository
 import dev.abhinav.tenniscalendar.data.runSuspendCatching
@@ -93,18 +94,14 @@ class TennisWidget : GlanceAppWidget(), KoinComponent {
             val tour = prefs[SELECTED_TOUR]?.let { key -> Tour.entries.firstOrNull { it.key == key } }
                 ?: snapshot.defaultTour
             val summary = snapshot.data?.let { WidgetSummary.from(it, tour) }
-            GlanceTheme {
-                WidgetContent(context, summary)
-            }
+            WidgetContent(context, summary)
         }
     }
 
     /** The widget-picker preview (Android 15+), drawn by the same UI from sample data. */
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         provideContent {
-            GlanceTheme {
-                WidgetContent(context, WidgetPreviews.SAMPLE)
-            }
+            WidgetContent(context, WidgetPreviews.SAMPLE)
         }
     }
 
@@ -144,6 +141,13 @@ class ToggleTourAction : ActionCallback {
     }
 }
 
+private val White = fixedColor(Color.White)
+private val Muted = fixedColor(Color.White.copy(alpha = 0.92f))
+private val Highlight = fixedColor(TennisTokens.BallYellow)
+
+private fun backgroundFor(tour: Tour) =
+    ImageProvider(if (tour == Tour.ATP) R.drawable.widget_background_atp else R.drawable.widget_background_wta)
+
 @Composable
 private fun WidgetContent(context: Context, summary: WidgetSummary?) {
     val openApp = actionStartActivity(Intent(context, MainActivity::class.java))
@@ -151,8 +155,8 @@ private fun WidgetContent(context: Context, summary: WidgetSummary?) {
         modifier = GlanceModifier
             .fillMaxSize()
             .appWidgetBackground()
-            .background(GlanceTheme.colors.widgetBackground)
-            .cornerRadius(16.dp)
+            .background(backgroundFor(summary?.tour ?: Tour.ATP))
+            .cornerRadius(18.dp)
             .padding(12.dp)
             .clickable(openApp),
     ) {
@@ -179,7 +183,7 @@ private fun WidgetContent(context: Context, summary: WidgetSummary?) {
                 Text(
                     text = "#1",
                     style = TextStyle(
-                        color = fixedColor(TennisTokens.tourAccent(summary.tour)),
+                        color = Highlight,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                     ),
@@ -192,7 +196,7 @@ private fun WidgetContent(context: Context, summary: WidgetSummary?) {
                         append(" · ").append(NumberFormat.getIntegerInstance().format(player.points))
                         append(" pts")
                     },
-                    style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp),
+                    style = TextStyle(color = White, fontSize = 12.sp),
                     maxLines = 1,
                 )
             }
@@ -207,13 +211,12 @@ private fun Header(summary: WidgetSummary) {
         Text(
             text = "${summary.tour.label} ⇄",
             style = TextStyle(
-                color = fixedColor(Color.White),
+                color = fixedColor(TennisTokens.tourAccent(summary.tour)),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
             ),
             modifier = GlanceModifier
-                .background(fixedColor(TennisTokens.tourAccent(summary.tour)))
-                .cornerRadius(10.dp)
+                .background(ImageProvider(R.drawable.widget_tour_chip))
                 .padding(horizontal = 8.dp, vertical = 2.dp)
                 .semantics { contentDescription = "Switch to ${summary.tour.other.label}" }
                 .clickable(
@@ -226,15 +229,15 @@ private fun Header(summary: WidgetSummary) {
         Text(
             text = "This week",
             style = TextStyle(
-                color = GlanceTheme.colors.onSurface,
+                color = White,
                 fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.Bold,
             ),
             modifier = GlanceModifier.defaultWeight(),
         )
         Text(
             text = summary.weekLabel,
-            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp),
+            style = TextStyle(color = Muted, fontSize = 11.sp),
             maxLines = 1,
         )
     }
@@ -242,36 +245,48 @@ private fun Header(summary: WidgetSummary) {
 
 @Composable
 private fun EventRow(event: WidgetSummary.Event, tour: Tour, onClick: Action) {
+    // List items can't be spaced apart, so each carries its own gap below the chip.
+    Box(modifier = GlanceModifier.fillMaxWidth().padding(bottom = 4.dp)) {
+        EventChip(event, tour, onClick)
+    }
+}
+
+@Composable
+private fun EventChip(event: WidgetSummary.Event, tour: Tour, onClick: Action) {
     Row(
-        modifier = GlanceModifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick),
+        modifier = GlanceModifier
+            .fillMaxWidth()
+            .background(ImageProvider(R.drawable.widget_event_chip))
+            .padding(horizontal = 10.dp, vertical = 5.dp)
+            .clickable(onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = GlanceModifier
-                .size(8.dp)
-                .cornerRadius(4.dp)
-                .background(
-                    ColorProvider(
-                        day = TennisTokens.tierColor(event.level, dark = false),
-                        night = TennisTokens.tierColor(event.level, dark = true),
-                    )
-                ),
-        ) {}
+            modifier = GlanceModifier.size(10.dp).cornerRadius(5.dp).background(White),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = GlanceModifier
+                    .size(7.dp)
+                    .cornerRadius(4.dp)
+                    .background(fixedColor(TennisTokens.tierColor(event.level))),
+            ) {}
+        }
         Spacer(GlanceModifier.width(8.dp))
         Column(modifier = GlanceModifier.defaultWeight()) {
             Text(
                 text = "${event.name} · ${TennisTokens.levelLabel(event.level, tour)}",
                 style = TextStyle(
-                    color = GlanceTheme.colors.onSurface,
+                    color = White,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Bold,
                 ),
                 maxLines = 1,
             )
             Text(
                 text = event.line,
                 style = TextStyle(
-                    color = if (event.completed) GlanceTheme.colors.primary else GlanceTheme.colors.onSurfaceVariant,
+                    color = if (event.completed) Highlight else Muted,
                     fontSize = 12.sp,
                 ),
                 maxLines = 1,
@@ -284,7 +299,7 @@ private fun EventRow(event: WidgetSummary.Event, tour: Tour, onClick: Action) {
 private fun Message(text: String) {
     Text(
         text = text,
-        style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
+        style = TextStyle(color = Muted, fontSize = 12.sp),
         modifier = GlanceModifier.padding(vertical = 4.dp),
     )
 }

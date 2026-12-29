@@ -8,12 +8,14 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <!-- Static widget-picker preview (Android 12–14); mirrors TennisTokens and the Glance theme. -->
-    <color name="widget_preview_background">#FFEEF0FB</color>
-    <color name="widget_preview_on_surface">#FF1B1B21</color>
-    <color name="widget_preview_on_surface_variant">#FF46464F</color>
-    <color name="widget_preview_primary">#FF4A5C92</color>
-    <color name="widget_atp_accent">#FF0066CC</color>
-    <color name="widget_tier_masters">#FFB45309</color>
-    <color name="widget_tier_500">#FF2563EB</color>
+    <!-- Home-screen widget; mirrors TennisTokens. The same in light and dark, like the app's card. -->
+    <color name="widget_atp_start">#FF0066CC</color>
+    <color name="widget_atp_end">#FF4B2FC4</color>
+    <color name="widget_wta_start">#FFBE2F86</color>
+    <color name="widget_wta_end">#FF6A28B8</color>
+    <!-- Used only by the static widget-picker preview (Android 12–14). -->
+    <color name="widget_muted">#EBFFFFFF</color>
+    <color name="widget_highlight">#FFD4F53C</color>
+    <color name="widget_tier_masters">#FFF59E0B</color>
+    <color name="widget_tier_500">#FF60A5FA</color>
 </resources>

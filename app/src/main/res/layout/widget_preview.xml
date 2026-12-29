@@ -3,7 +3,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_preview_background"
+    android:background="@drawable/widget_background_atp"
     android:orientation="vertical"
     android:padding="12dp">
 
@@ -16,11 +16,11 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/widget_preview_chip"
+            android:background="@drawable/widget_tour_chip"
             android:paddingHorizontal="8dp"
             android:paddingVertical="2dp"
             android:text="@string/widget_preview_tour"
-            android:textColor="@android:color/white"
+            android:textColor="@color/widget_atp_start"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -30,7 +30,7 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:text="@string/widget_preview_title"
-            android:textColor="@color/widget_preview_on_surface"
+            android:textColor="@color/white"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -39,7 +39,7 @@
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:text="@string/widget_preview_week"
-            android:textColor="@color/widget_preview_on_surface_variant"
+            android:textColor="@color/widget_muted"
             android:textSize="11sp" />
     </LinearLayout>
 
@@ -53,13 +53,16 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:background="@drawable/widget_event_chip"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingVertical="4dp">
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="5dp">
 
         <ImageView
-            android:layout_width="8dp"
-            android:layout_height="8dp"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
             android:importantForAccessibility="no"
             android:src="@drawable/widget_preview_dot_masters" />
 
@@ -75,7 +78,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:text="@string/widget_preview_event1"
-                android:textColor="@color/widget_preview_on_surface"
+                android:textColor="@color/white"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -84,7 +87,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:text="@string/widget_preview_event1_line"
-                android:textColor="@color/widget_preview_on_surface_variant"
+                android:textColor="@color/widget_muted"
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
@@ -92,13 +95,16 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:background="@drawable/widget_event_chip"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingVertical="4dp">
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="5dp">
 
         <ImageView
-            android:layout_width="8dp"
-            android:layout_height="8dp"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
             android:importantForAccessibility="no"
             android:src="@drawable/widget_preview_dot_five" />
 
@@ -114,7 +120,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:text="@string/widget_preview_event2"
-                android:textColor="@color/widget_preview_on_surface"
+                android:textColor="@color/white"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -123,46 +129,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:text="@string/widget_preview_event2_line"
-                android:textColor="@color/widget_preview_primary"
-                android:textSize="12sp" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingVertical="4dp">
-
-        <ImageView
-            android:layout_width="8dp"
-            android:layout_height="8dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/widget_preview_dot_five" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:text="@string/widget_preview_event3"
-                android:textColor="@color/widget_preview_on_surface"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:text="@string/widget_preview_event3_line"
-                android:textColor="@color/widget_preview_primary"
+                android:textColor="@color/widget_highlight"
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
@@ -179,7 +146,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/widget_preview_top_rank"
-            android:textColor="@color/widget_atp_accent"
+            android:textColor="@color/widget_highlight"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -189,7 +156,7 @@
             android:layout_marginStart="6dp"
             android:maxLines="1"
             android:text="@string/widget_preview_top_player"
-            android:textColor="@color/widget_preview_on_surface"
+            android:textColor="@color/white"
             android:textSize="12sp" />
     </LinearLayout>
 </LinearLayout>
