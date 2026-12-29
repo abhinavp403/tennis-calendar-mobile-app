@@ -6,6 +6,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import dev.abhinav.tenniscalendar.model.Surface
+import dev.abhinav.tenniscalendar.model.Tour
 import dev.abhinav.tenniscalendar.model.Tournament
 
 /**
@@ -25,6 +26,11 @@ fun tierAccent(level: Int): Color = TennisTokens.tierColor(level, isAppInDarkThe
 @Composable
 @ReadOnlyComposable
 fun surfaceAccent(surface: Surface): Color = TennisTokens.surfaceColor(surface, isAppInDarkTheme())
+
+/** The tour accent for text and icons ([TennisTokens.tourTextAccent]) for the theme on screen. */
+@Composable
+@ReadOnlyComposable
+fun tourTextAccent(tour: Tour): Color = TennisTokens.tourTextAccent(tour, isAppInDarkTheme())
 
 /** Colors of a tier-tinted chip or badge. */
 data class TierChipColors(val fill: Color, val border: Color, val text: Color)

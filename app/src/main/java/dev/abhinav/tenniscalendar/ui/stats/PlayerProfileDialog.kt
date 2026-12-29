@@ -72,6 +72,7 @@ import dev.abhinav.tenniscalendar.ui.common.TournamentDetailSheet
 import dev.abhinav.tenniscalendar.ui.common.countryFlag
 import dev.abhinav.tenniscalendar.ui.rankings.MovementLabel
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
+import dev.abhinav.tenniscalendar.ui.theme.tourTextAccent
 import dev.abhinav.tenniscalendar.ui.theme.isAppInDarkTheme
 import dev.abhinav.tenniscalendar.ui.theme.surfaceAccent
 import dev.abhinav.tenniscalendar.ui.theme.tierAccent
@@ -260,7 +261,7 @@ private fun SeasonChips(seasons: List<Int>, selected: Int?, onSelect: (Int?) -> 
  */
 @Composable
 private fun HighlightCards(careerHigh: PlayerDetails.CareerHigh?, plays: PlayerDetails.Plays?, tour: Tour) {
-    val accent = TennisTokens.tourAccent(tour)
+    val accent = tourTextAccent(tour)
     val rankCard: (@Composable (Modifier) -> Unit)? = careerHigh?.let {
         { modifier ->
             val numberOne = it.rank == 1
@@ -269,7 +270,7 @@ private fun HighlightCards(careerHigh: PlayerDetails.CareerHigh?, plays: PlayerD
                 detail = it.month,
                 description = "Career high number ${it.rank}" + it.month?.let { month -> ", $month" }.orEmpty(),
                 tint = if (numberOne) Gold else accent,
-                emblem = if (numberOne) Brush.linearGradient(listOf(GoldLight, GoldDeep)) else SolidColor(accent),
+                emblem = if (numberOne) Brush.linearGradient(listOf(GoldLight, GoldDeep)) else SolidColor(TennisTokens.tourAccent(tour)),
                 modifier = modifier,
             ) {
                 Text(
@@ -292,7 +293,7 @@ private fun HighlightCards(careerHigh: PlayerDetails.CareerHigh?, plays: PlayerD
                 detail = it.backhand,
                 description = listOfNotNull(it.hand, it.backhand).joinToString(", "),
                 tint = accent,
-                emblem = SolidColor(accent),
+                emblem = SolidColor(TennisTokens.tourAccent(tour)),
                 modifier = modifier,
             ) {
                 Icon(Icons.Default.SportsTennis, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))

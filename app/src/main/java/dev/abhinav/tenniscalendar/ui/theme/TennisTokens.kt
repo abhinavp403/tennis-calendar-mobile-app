@@ -41,6 +41,31 @@ object TennisTokens {
 
     fun tourAccent(tour: Tour): Color = if (tour == Tour.ATP) AtpAccent else WtaAccent
 
+    /** [tourAccent] for text and icons: lifted on dark backgrounds, where the solid tones are too dim. */
+    fun tourTextAccent(tour: Tour, dark: Boolean): Color = when {
+        !dark -> if (tour == Tour.ATP) AtpAccent else Color(0xFFAD2A7C)
+        tour == Tour.ATP -> Color(0xFF6CB8FF)
+        else -> Color(0xFFFF8AD0)
+    }
+
+    /** Tennis-ball yellow, the app's highlight color. */
+    val BallYellow = Color(0xFFD4F53C)
+
+    /** Two-stop gradient for hero cards; white and [BallYellow] both read on it. */
+    fun tourGradient(tour: Tour): List<Color> =
+        if (tour == Tour.ATP) listOf(Color(0xFF0066CC), Color(0xFF4B2FC4))
+        else listOf(Color(0xFFBE2F86), Color(0xFF6A28B8))
+
+    fun backdropTop(tour: Tour, dark: Boolean): Color = when {
+        dark -> if (tour == Tour.ATP) Color(0xFF0C4596) else Color(0xFF7A1C66)
+        else -> if (tour == Tour.ATP) Color(0xFFA9D2FF) else Color(0xFFFBBFE2)
+    }
+
+    fun backdropGlow(tour: Tour, dark: Boolean): Color = when {
+        dark -> if (tour == Tour.ATP) Color(0x664B2FC4) else Color(0x666A28B8)
+        else -> if (tour == Tour.ATP) Color(0x55B9A8FF) else Color(0x55D3A8FF)
+    }
+
     // Surface accent colors: clay red, grass green, hard light blue, indoor dark blue. Tuned per
     // theme like the tier colors: the dark-theme Indoor blue is lifted so it reads on dark
     // backgrounds, and the light-theme tones are deeper so they read on white.

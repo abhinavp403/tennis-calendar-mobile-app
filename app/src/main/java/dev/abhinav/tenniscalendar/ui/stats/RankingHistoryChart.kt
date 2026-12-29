@@ -25,7 +25,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.abhinav.tenniscalendar.domain.RankingHistory
 import dev.abhinav.tenniscalendar.model.Tour
-import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
+import dev.abhinav.tenniscalendar.ui.theme.tourTextAccent
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -41,7 +41,7 @@ private val FULL_MONTH_FORMAT = DateTimeFormatter.ofPattern("MMMM")
  */
 @Composable
 fun RankingHistoryChart(history: RankingHistory.History, tour: Tour, modifier: Modifier = Modifier) {
-    val accent = TennisTokens.tourAccent(tour)
+    val accent = tourTextAccent(tour)
     val grid = MaterialTheme.colorScheme.outlineVariant
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = labelColor)

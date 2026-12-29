@@ -56,7 +56,7 @@ import dev.abhinav.tenniscalendar.ui.common.FullScreenDialog
 import dev.abhinav.tenniscalendar.ui.common.InfoButton
 import dev.abhinav.tenniscalendar.ui.common.RankingPointsExplainerDialog
 import dev.abhinav.tenniscalendar.ui.common.countryFlag
-import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
+import dev.abhinav.tenniscalendar.ui.theme.tourTextAccent
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -81,7 +81,7 @@ fun RaceDialog(
     onDismiss: () -> Unit,
 ) {
     var showExplainer by remember { mutableStateOf(false) }
-    val accent = TennisTokens.tourAccent(tour)
+    val accent = tourTextAccent(tour)
     val players = race?.players.orEmpty()
 
     val topN = if (players.isEmpty()) "" else "Top ${players.size} "
@@ -217,7 +217,7 @@ private fun RaceRow(
                             player.name,
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = if (topEight) FontWeight.Bold else FontWeight.Medium,
-                            color = if (topEight) Color.White else MaterialTheme.colorScheme.onSurface,
+                            color = if (topEight) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -337,26 +337,29 @@ private fun GapLabel(gap: Int?, topEight: Boolean) {
 
 @Composable
 private fun CutoffLine() {
-    val background = MaterialTheme.colorScheme.background
-    Box(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.fillMaxWidth().height(1.dp)) {
-            drawLine(
-                color = CutoffColor,
-                start = Offset(0f, size.height / 2),
-                end = Offset(size.width, size.height / 2),
-                strokeWidth = size.height,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)),
-            )
-        }
+    // The dashes stop either side of the label, so it needs no background over the backdrop.
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        CutoffDashes(Modifier.weight(1f))
         Text(
             "QUALIFICATION CUTOFF",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = CutoffColor,
-            modifier = Modifier.background(background).padding(horizontal = 8.dp),
+            modifier = Modifier.padding(horizontal = 8.dp),
+        )
+        CutoffDashes(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun CutoffDashes(modifier: Modifier) {
+    Canvas(modifier.height(1.dp)) {
+        drawLine(
+            color = CutoffColor,
+            start = Offset(0f, size.height / 2),
+            end = Offset(size.width, size.height / 2),
+            strokeWidth = size.height,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)),
         )
     }
 }

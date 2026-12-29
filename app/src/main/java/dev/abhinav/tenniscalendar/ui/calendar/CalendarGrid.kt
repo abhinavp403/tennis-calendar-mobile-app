@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.abhinav.tenniscalendar.model.Tournament
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
+import dev.abhinav.tenniscalendar.ui.theme.isAppInDarkTheme
 import dev.abhinav.tenniscalendar.ui.theme.tierChipColors
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -117,13 +118,15 @@ private fun DayCell(
     onTournamentClick: (Tournament) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Ball yellow pops on dark but vanishes on white, so light theme keeps the tour color.
+    val todayColor = if (isAppInDarkTheme()) TennisTokens.BallYellow else accentColor
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .background(if (isToday) accentColor.copy(alpha = 0.30f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.78f))
             .then(
                 if (isToday) Modifier.border(
-                    1.5.dp, accentColor, RoundedCornerShape(8.dp),
+                    2.dp, todayColor, RoundedCornerShape(8.dp),
                 ) else Modifier
             )
             .padding(4.dp),
@@ -132,7 +135,7 @@ private fun DayCell(
             text = day.toString(),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-            color = if (isToday) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (isToday) todayColor else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(2.dp))
 

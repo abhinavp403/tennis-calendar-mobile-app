@@ -3,14 +3,17 @@ package dev.abhinav.tenniscalendar.ui.calendar
 import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -69,6 +72,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -84,21 +88,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.abhinav.tenniscalendar.R
 import dev.abhinav.tenniscalendar.data.DataError
+import dev.abhinav.tenniscalendar.model.Surface
 import dev.abhinav.tenniscalendar.model.Tour
 import dev.abhinav.tenniscalendar.model.Tournament
 import dev.abhinav.tenniscalendar.notifications.NotificationLink
@@ -111,8 +124,12 @@ import dev.abhinav.tenniscalendar.ui.settings.SettingsScreen
 import dev.abhinav.tenniscalendar.ui.stats.PlayerStatsDialog
 import dev.abhinav.tenniscalendar.ui.summary.ChampionsWallDialog
 import dev.abhinav.tenniscalendar.ui.summary.MonthSummaryDialog
+import dev.abhinav.tenniscalendar.ui.theme.LocalTour
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
+import dev.abhinav.tenniscalendar.ui.theme.courtBackdrop
+import dev.abhinav.tenniscalendar.ui.theme.surfaceAccent
 import dev.abhinav.tenniscalendar.ui.theme.tierAccent
+import dev.abhinav.tenniscalendar.ui.theme.tourTextAccent
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -130,7 +147,6 @@ private enum class Overlay { STATS, RANKINGS, RACE, MONTH, CHAMPIONS, TOURNAMENT
 
 private val MONTH_YEAR: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM yyyy")
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
     viewModel: CalendarViewModel = koinViewModel(),
@@ -138,7 +154,19 @@ fun CalendarScreen(
     onNotificationConsumed: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalTour provides state.tour) {
+        CalendarScreenContent(viewModel, state, notificationLink, onNotificationConsumed)
+    }
+}
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CalendarScreenContent(
+    viewModel: CalendarViewModel,
+    state: CalendarUiState,
+    notificationLink: NotificationLink?,
+    onNotificationConsumed: () -> Unit,
+) {
     // Overlay + picker survive config changes; the transient detail sheet is cheap to reopen.
     var overlay by rememberSaveable { mutableStateOf<Overlay?>(null) }
     var sheetTournament by remember { mutableStateOf<Tournament?>(null) }
@@ -168,7 +196,17 @@ fun CalendarScreen(
         onNotificationConsumed()
     }
 
+    // The logo ball spins whenever the tour is switched.
+    val ballSpin by animateFloatAsState(
+        targetValue = if (state.tour == Tour.ATP) 0f else 360f,
+        animationSpec = tween(700),
+        label = "ballSpin",
+    )
+
     Scaffold(
+        modifier = Modifier.courtBackdrop(),
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 title = {
@@ -176,13 +214,15 @@ fun CalendarScreen(
                         Image(
                             painter = painterResource(R.drawable.ic_tennis_ball),
                             contentDescription = null,
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier.size(32.dp).graphicsLayer { rotationZ = ballSpin },
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            "Tennis Calendar",
-                            fontWeight = FontWeight.Bold,
-                            color = TennisTokens.tourAccent(state.tour),
+                            buildAnnotatedString {
+                                append("Tennis ")
+                                withStyle(SpanStyle(color = tourTextAccent(state.tour))) { append("Calendar") }
+                            },
+                            fontWeight = FontWeight.ExtraBold,
                         )
                     }
                 },
@@ -225,14 +265,14 @@ fun CalendarScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = Color.Transparent,
                 ),
             )
         },
     ) { padding ->
         when {
             state.isLoading -> LoadingState(Modifier.padding(padding))
-            state.error != null -> ErrorState(state.error!!, viewModel::load, Modifier.padding(padding))
+            state.error != null -> ErrorState(state.error, viewModel::load, Modifier.padding(padding))
             else -> CalendarContent(
                 state = state,
                 onSelectTour = viewModel::selectTour,
@@ -257,7 +297,7 @@ fun CalendarScreen(
             current = state.month,
             min = state.minMonth,
             max = state.maxMonth,
-            accent = TennisTokens.tourAccent(state.tour),
+            accent = tourTextAccent(state.tour),
             onSelect = { viewModel.setMonth(it); showMonthPicker = false },
             onDismiss = { showMonthPicker = false },
         )
@@ -321,7 +361,6 @@ fun CalendarScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CalendarContent(
     state: CalendarUiState,
@@ -335,7 +374,7 @@ private fun CalendarContent(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val accent = TennisTokens.tourAccent(state.tour)
+    val accent = tourTextAccent(state.tour)
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val controls: @Composable () -> Unit = {
@@ -343,7 +382,7 @@ private fun CalendarContent(
         Spacer(Modifier.height(8.dp))
         TourToggle(state.tour, onSelectTour)
         Spacer(Modifier.height(10.dp))
-        ThisWeekCard(state.thisWeek, accent, state.tour)
+        ThisWeekCard(state.thisWeek, state.tour)
         Spacer(Modifier.height(10.dp))
         MonthNav(
             month = state.month,
@@ -356,7 +395,7 @@ private fun CalendarContent(
             onMonthPicker = onMonthPicker,
         )
         Spacer(Modifier.height(10.dp))
-        QuickActions(onOpenOverlay, accent)
+        QuickActions(onOpenOverlay)
     }
     val grid: @Composable (Modifier) -> Unit = { m ->
         CalendarGrid(
@@ -426,7 +465,6 @@ private fun PullableGrid(modifier: Modifier, content: @Composable (androidx.comp
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TourToggle(tour: Tour, onSelect: (Tour) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -451,15 +489,15 @@ private fun TourToggle(tour: Tour, onSelect: (Tour) -> Unit) {
     }
 }
 
-/** Glanceable "This week" home card: what's on, the world #1, and a Grand Slam countdown. */
+/** Glanceable "This week" home card: what's on, and a Grand Slam countdown. */
 @Composable
-private fun ThisWeekCard(week: ThisWeek?, accent: Color, tour: Tour) {
+private fun ThisWeekCard(week: ThisWeek?, tour: Tour) {
     if (week == null) return
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(TennisTokens.tourGradient(tour)))
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Row(
@@ -467,10 +505,10 @@ private fun ThisWeekCard(week: ThisWeek?, accent: Color, tour: Tour) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("This week", color = accent, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text("This week", color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Text(
                 week.weekLabel,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = HeroMuted,
                 style = MaterialTheme.typography.labelMedium,
             )
         }
@@ -478,7 +516,7 @@ private fun ThisWeekCard(week: ThisWeek?, accent: Color, tour: Tour) {
         if (week.tournaments.isEmpty()) {
             Text(
                 "No ${tour.label} tournaments on this week.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = HeroMuted,
                 style = MaterialTheme.typography.bodySmall,
             )
         } else {
@@ -487,25 +525,28 @@ private fun ThisWeekCard(week: ThisWeek?, accent: Color, tour: Tour) {
         if (week.nextSlam != null && week.daysToSlam != null) {
             val label = if (week.daysToSlam <= 0) "now" else "${week.daysToSlam}d"
             Spacer(Modifier.height(8.dp))
-            Fact("NEXT SLAM", "${week.nextSlam.name} · $label", Modifier.fillMaxWidth(), valueColor = accent)
+            Fact("NEXT SLAM", "${week.nextSlam.name} · $label", Modifier.fillMaxWidth())
         }
     }
 }
 
 @Composable
-private fun Fact(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = Color.Unspecified) {
+private fun Fact(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = HeroMuted)
         Text(
             value,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            color = if (valueColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else valueColor,
+            color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
+
+/** Muted text on the hero gradient, which is the same in both themes. */
+private val HeroMuted = Color.White.copy(alpha = 0.85f)
 
 /** One tournament fills the width; several auto-scroll as a marquee. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -529,14 +570,15 @@ private fun WeekChip(t: Tournament, tour: Tour, modifier: Modifier = Modifier) {
     Column(
         modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+            .background(Color.White.copy(alpha = 0.16f))
             .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(tier))
+            Box(Modifier.size(10.dp).clip(CircleShape).background(tier).border(1.5.dp, Color.White, CircleShape))
             Spacer(Modifier.width(6.dp))
             Text(
                 t.name,
+                color = Color.White,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -547,7 +589,7 @@ private fun WeekChip(t: Tournament, tour: Tour, modifier: Modifier = Modifier) {
         Text(
             "${TennisTokens.levelLabel(t.level, tour)} · ${t.surfaceEnum?.label ?: t.surface}",
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = HeroMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -555,14 +597,13 @@ private fun WeekChip(t: Tournament, tour: Tour, modifier: Modifier = Modifier) {
         Text(
             t.location.substringBefore(",").trim(),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = HeroMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MonthNav(
     month: YearMonth,
@@ -732,11 +773,12 @@ private fun WheelPicker(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QuickActions(onOpen: (Overlay) -> Unit, accent: Color) {
+private fun QuickActions(onOpen: (Overlay) -> Unit) {
     val scroll = rememberScrollState()
     ScrollHintOnce(scroll)
+    val startFade by animateFloatAsState(if (scroll.canScrollBackward) 1f else 0f, label = "startFade")
+    val endFade by animateFloatAsState(if (scroll.canScrollForward) 1f else 0f, label = "endFade")
     // The chips overflow on most phones, and the last one can start exactly at the edge, so a
     // fade + chevron marks "more this way" (the chevron also scrolls there) and the left edge
     // fades once scrolled. Both only show while there's content in that direction.
@@ -744,63 +786,68 @@ private fun QuickActions(onOpen: (Overlay) -> Unit, accent: Color) {
         Row(
             Modifier
                 .fillMaxWidth()
+                .fadingEdges(startFade = { startFade }, endFade = { endFade })
                 .horizontalScroll(scroll),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ActionChip("Race to Finals", Icons.Outlined.Flag, accent) { onOpen(Overlay.RACE) }
-            ActionChip("Player Stats", Icons.Default.Leaderboard, accent) { onOpen(Overlay.STATS) }
-            ActionChip("Rankings", Icons.AutoMirrored.Filled.TrendingUp, accent) { onOpen(Overlay.RANKINGS) }
-            ActionChip("Month Results", Icons.Default.CalendarMonth, accent) { onOpen(Overlay.MONTH) }
+            ActionChip("Race to Finals", Icons.Outlined.Flag, tierAccent(1000)) { onOpen(Overlay.RACE) }
+            ActionChip("Player Stats", Icons.Default.Leaderboard, surfaceAccent(Surface.GRASS)) { onOpen(Overlay.STATS) }
+            ActionChip("Rankings", Icons.AutoMirrored.Filled.TrendingUp, tierAccent(2000)) { onOpen(Overlay.RANKINGS) }
+            ActionChip("Month Results", Icons.Default.CalendarMonth, tierAccent(Tournament.TEAM_LEVEL)) { onOpen(Overlay.MONTH) }
         }
-        val background = MaterialTheme.colorScheme.background
         val scope = rememberCoroutineScope()
-        AnimatedVisibility(
-            visible = scroll.canScrollBackward,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.align(Alignment.CenterStart).fillMaxHeight(),
-        ) {
-            Box(
-                Modifier
-                    .width(24.dp)
-                    .fillMaxHeight()
-                    .background(Brush.horizontalGradient(listOf(background, Color.Transparent))),
-            )
-        }
         AnimatedVisibility(
             visible = scroll.canScrollForward,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
         ) {
-            // The gradient itself isn't clickable, so taps on a chip showing through the fade
-            // still reach that chip; only the chevron at the very edge scrolls the row.
+            // Taps on a chip showing through the fade still reach that chip; only the chevron at
+            // the very edge scrolls the row.
             Box(
                 Modifier
-                    .width(56.dp)
                     .fillMaxHeight()
-                    .background(Brush.horizontalGradient(listOf(Color.Transparent, background, background))),
+                    .width(28.dp)
+                    .clickable(onClickLabel = "Show more actions") {
+                        scope.launch { scroll.animateScrollTo(scroll.maxValue) }
+                    },
                 contentAlignment = Alignment.CenterEnd,
             ) {
-                Box(
-                    Modifier
-                        .fillMaxHeight()
-                        .width(28.dp)
-                        .clickable(onClickLabel = "Show more actions") {
-                            scope.launch { scroll.animateScrollTo(scroll.maxValue) }
-                        },
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = "More actions",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Icon(
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "More actions",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     }
 }
+
+/**
+ * Fades the content itself out at either edge (rather than painting a color over it), so whatever is
+ * behind shows through. Each fade runs from 0 (off) to 1; the last 28dp at the end is fully clear.
+ */
+private fun Modifier.fadingEdges(startFade: () -> Float, endFade: () -> Float): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val startWidth = 24.dp.toPx()
+        val endWidth = 56.dp.toPx()
+        val startEdge = Color.Black.copy(alpha = 1f - startFade())
+        val endEdge = Color.Black.copy(alpha = 1f - endFade())
+        drawRect(
+            Brush.horizontalGradient(listOf(startEdge, Color.Black), startX = 0f, endX = startWidth),
+            blendMode = BlendMode.DstIn,
+        )
+        drawRect(
+            Brush.horizontalGradient(
+                listOf(Color.Black, endEdge, endEdge),
+                startX = size.width - endWidth,
+                endX = size.width,
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
 
 /**
  * The first time the chips overflow after install, slide them a little and back so it's obvious
@@ -835,7 +882,6 @@ private fun ScrollHintOnce(scroll: ScrollState) {
 private const val UI_HINTS_PREFS = "ui_hints"
 private const val KEY_CHIPS_HINTED = "quick_actions_scroll_hinted"
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ActionChip(
     label: String,
@@ -845,7 +891,12 @@ private fun ActionChip(
 ) {
     AssistChip(
         onClick = onClick,
-        label = { Text(label) },
+        label = { Text(label, fontWeight = FontWeight.SemiBold) },
+        shape = CircleShape,
+        colors = AssistChipDefaults.assistChipColors(
+            containerColor = accent.copy(alpha = 0.18f).compositeOver(MaterialTheme.colorScheme.surface),
+        ),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.7f)),
         leadingIcon = {
             Icon(
                 icon,
@@ -863,13 +914,14 @@ private fun OfflineBanner(onRetry: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surface)
             .clickable(onClick = onRetry)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Text(
             "⚠ Offline — showing cached data · tap to retry",
             style = MaterialTheme.typography.labelMedium,
-            color = Color(0xFFF59E0B),
+            color = tierAccent(1000),
         )
     }
 }

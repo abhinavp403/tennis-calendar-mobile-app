@@ -27,7 +27,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.abhinav.tenniscalendar.model.Tour
-import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
+import dev.abhinav.tenniscalendar.ui.theme.tourTextAccent
 import java.time.Year
 
 // Tier colors for the level names in the points table (per the feature spec).
@@ -67,7 +67,7 @@ private fun wtaRows() = listOf(
 
 @Composable
 fun RankingPointsExplainerDialog(tour: Tour, onDismiss: () -> Unit) {
-    val accent = TennisTokens.tourAccent(tour)
+    val accent = tourTextAccent(tour)
     val body = MaterialTheme.typography.bodyMedium
     val onSurface = MaterialTheme.colorScheme.onSurface
     FullScreenDialog(
@@ -184,7 +184,7 @@ private fun PointsTable(rows: List<PointsRow>) {
                         fontSize = 13.sp,
                         textAlign = TextAlign.End,
                         fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Normal,
-                        color = if (i == 0) Color.White else MaterialTheme.colorScheme.onSurface,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }

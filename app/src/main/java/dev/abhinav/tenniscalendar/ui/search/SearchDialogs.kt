@@ -49,6 +49,7 @@ import dev.abhinav.tenniscalendar.ui.common.countryFlag
 import dev.abhinav.tenniscalendar.ui.common.dateRangeLabel
 import dev.abhinav.tenniscalendar.ui.stats.PlayerProfileDialog
 import dev.abhinav.tenniscalendar.ui.theme.TennisTokens
+import dev.abhinav.tenniscalendar.ui.theme.tourTextAccent
 import dev.abhinav.tenniscalendar.ui.theme.tierAccent
 
 @Composable
@@ -76,7 +77,7 @@ fun TournamentSearchDialog(
     LaunchedEffect(query, year) { listState.scrollToItem(0) }
 
     FullScreenDialog(title = "Find Tournament", subtitle = tour.label, onDismiss = onDismiss) {
-        SearchField(query, "Tournament or location", TennisTokens.tourAccent(tour)) { query = it }
+        SearchField(query, "Tournament or location", tourTextAccent(tour)) { query = it }
         if (years.size > 1) {
             Row(
                 Modifier
@@ -155,7 +156,7 @@ fun PlayerSearchDialog(
     LaunchedEffect(query) { listState.scrollToItem(0) }
 
     FullScreenDialog(title = "Find Player", subtitle = tour.label, onDismiss = onDismiss) {
-        SearchField(query, "Player name", TennisTokens.tourAccent(tour)) { query = it }
+        SearchField(query, "Player name", tourTextAccent(tour)) { query = it }
         LazyColumn(Modifier.fillMaxSize(), state = listState) {
             items(results, key = { "${it.rank}-${it.name}" }) { p ->
                 Row(
