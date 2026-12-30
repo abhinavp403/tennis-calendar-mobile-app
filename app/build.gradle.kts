@@ -27,8 +27,8 @@ android {
         applicationId = "dev.abhinav.tenniscalendar"
         minSdk = 24
         targetSdk = 37
-        versionCode = 11
-        versionName = "1.0.9"
+        versionCode = 12
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

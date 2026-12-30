@@ -36,39 +36,56 @@ Verify the signature:
 **Title (≤30 chars):** Tennis Calendar
 
 **Short description (≤80 chars):**
-> ATP & WTA 2026 season calendar — results, rankings & year-to-date player stats.
+> ATP & WTA tennis calendar: results, rankings, player stats, alerts & a widget.
 
 **Full description (≤4000 chars):**
-> Follow the entire 2026 tennis season in one place. Tennis Calendar puts every ATP and WTA
-> tournament on a clean, colour-coded month grid — Grand Slams, the Tour Finals, 1000s, 500s and
-> 250s — so you always know what's on and who won.
+> Follow the whole tennis season in one place. Tennis Calendar puts every ATP and WTA tournament on
+> a clean, colour-coded month grid — Grand Slams, the Tour Finals, 1000s, 500s and 250s — so you
+> always know what's on and who won.
 >
-> Tap any completed event to see the champion, runner-up and final score. Switch between the men's
-> and women's tours with a single tap, and filter the calendar by surface.
+> Switch between the men's and women's tours with a single tap, see this week's tournaments at a
+> glance, and tap any finished event for the champion, runner-up and final score.
 >
-> FEATURES
-> • Full 2026 ATP and WTA calendar on a month-by-month grid, colour-coded by tournament tier
-> • One-tap switch between the ATP and WTA tours
-> • Filter by surface: Hard, Indoor, Clay or Grass
-> • Tap a finished tournament for champion, runner-up and final score
-> • Year-to-date Player Stats — level-weighted points, titles, finals reached and finals win %
-> • Per-player profiles with best surface, a surface-by-surface breakdown, and full title / runner-up lists
-> • Live rankings with ▲▼ movement between snapshots
-> • Month results summary and a season-long Champions Wall
-> • Fast search for any tournament or player, with country flags
-> • Adaptive light and dark themes that follow your system setting
-> • Designed for both portrait and landscape, including a two-pane tablet-friendly layout
+> CALENDAR AND RESULTS
+> • Full ATP and WTA calendars, including the 2027 season
+> • Davis Cup, Billie Jean King Cup and exhibition events too
+> • This week's tournaments at the top of the screen
+> • Month Results summary and a Champions Wall for each season
+>
+> RANKINGS AND RACE TO THE FINALS
+> • ATP and WTA rankings with ▲▼ movement since the last update
+> • Race to the Finals standings, with points, the gap to the top-8 cutoff and who has qualified
+> • A simple guide to how ranking points work
+>
+> PLAYERS
+> • Player profiles with current ranking, career high, age, height and playing hand where available
+> • Every title and runner-up finish, finals win rate and best surface
+> • Season-by-season view and a ranking history chart
+> • Player Stats leaderboard for the season so far
+> • Quick search for any player or tournament
+>
+> HOME SCREEN WIDGET
+> • This week's events, the latest finals results and the world No. 1
+> • Switch between ATP and WTA right on the widget
+>
+> ALERTS YOU CONTROL
+> • Get notified when a tournament finishes, a new No. 1 takes over, a player enters the top 10 or someone qualifies for the Finals
+> • Choose which alerts you want and when the app checks for updates
+>
+> MADE TO FIT YOU
+> • Light and dark themes, or follow your system setting
+> • Pick ATP or WTA as your default tour
+> • Works in portrait and landscape, on phones and tablets
 >
 > WORKS OFFLINE
-> Data is fetched fresh and cached on your device, so the calendar keeps working with no connection.
-> It refreshes automatically when you're back online — or just pull down to refresh.
+> Data is saved on your device, so the calendar keeps working with no connection. It refreshes
+> automatically when you're back online — or just pull down to refresh.
 >
 > PRIVATE BY DESIGN
-> No account. No ads. No tracking. The app only makes read-only requests for public tournament and
-> ranking data and stores a copy on your device for offline use. Nothing about you is collected or
-> shared.
+> No account. No ads. No tracking. The app only downloads public tennis data and keeps a copy on
+> your device for offline use. Nothing about you is collected or shared.
 >
-> Whether you're tracking the race to the season finals or just want to know who lifted the trophy
+> Whether you're following the race to the season finals or just want to know who lifted the trophy
 > last week, Tennis Calendar keeps the whole tour at your fingertips.
 
 ## 4. Data safety form
